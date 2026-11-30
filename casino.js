@@ -11,6 +11,8 @@
    The games run on their own screen (#sCasino, built here) with a canvas table and big buttons, so they work by mouse, touch,
    keys and pad alike. Bets come straight out of the wallet and wins go straight back in; the PEARL CLUB tracks what you wager.
    Save data: p.casino {wag, net, best, n, jp:{den:pot}, comp, vis}.
+   The look (2026-11-30): the La Perla logo (renderer.js laPerlaLogo, atlas cells CAS_LOGO_T) on the marquee, the floors, the stage,
+   the card backs and the club card; signs lean back toward the camera (casSign); CAS_CAST names the staff and the regulars.
    The hub map is CASINO_HUB (HUBS.casino in index.html); map cell (x,z) is world (x+1,z+1), the loader pads every map by one.
    Loaded after stocks.js, before the main inline script: nothing here touches main-script globals or WebGL at load time. */
 const CAS_NAME='CASINO LA PERLA';
@@ -79,6 +81,8 @@ const CAS_SOFAS=[{x:35.6,z:15.8,a:Math.PI/2},{x:35.6,z:17.0,a:Math.PI/2},{x:35.6
 const CAS_LOUNGE=[[15.5,6.6],[19.5,6.9],[25.5,6.9],[29.5,6.6]];
 const CAS_COLS=[[13.2,23.4],[13.2,26.0],[31.8,23.4],[31.8,26.0]];
 const CAS_PEARL={x:22.5,z:24.4};
+const CAS_MARQ={y:3.5,z:27.6,w:5.2,t:0.6};/* the logo plaque over the front doors (map z) */
+const CAS_SIGNG=[0.86,0.64,0.26],CAS_SIGNP=[0.95,0.3,0.62];/* sign neon, a touch under full so the bloom keeps the letters */
 const CAS_WAIT=[[12.9,9.6],[32.2,9.6],[32.2,22.4],[12.9,22.4]];/* the waitress's rounds */
 const CAS_VIP_CASH=25000,CAS_TIERS=[{k:'MEMBER',at:0,col:'#c9b6f2'},{k:'SILVER',at:10000,col:'#e6e6f0'},{k:'GOLD',at:50000,col:'#ffd36b'},{k:'BLACK PEARL',at:250000,col:'#ff9ec7'}];
 const CAS_COMP=[0,250,1000,5000];/* Pilar's comp once per job, by tier */
@@ -108,6 +112,84 @@ const CAS_LOOK={
  singer:()=>({fem:true,calm:1,heels:true,skirt:0.66,skin:casHx(0x6b4226),jacket:casHx(0xd8b050),shirt:casHx(0xd8b050),pants:casHx(0xd8b050),shoes:casHx(0xd8b050),hs:'waves',hair:casHx(0x120c0a),medallion:true,bw:0.85,bd:0.85,bh:1.02}),
  band:()=>({skin:casHx(pick([0xd9a37c,0x8a5a3a,0xf0c8a0,0x6b4226])),jacket:casHx(0xf4f0e8),shirt:casHx(0x101012),tie:casHx(0x101012),pants:casHx(0x101012),shoes:casHx(0x0a0a0c),hs:pick(['slick','normal']),hair:casHx(0x1a1410),bw:1.0,bd:1.0,bh:1.0})};
 
+/* ---------- the cast: La Perla's named staff and regulars, each with a look, a line when you walk up (staff) and things to say.
+   kind 'cc_<id>' keys NPC_CHAT; nick is the brass plate at your table in the game screens; say overrides their table talk. ---------- */
+const CAS_CAST={
+ /* staff */
+ ignacio:{who:'IGNACIO PAZ',role:'HEAD CASHIER',look:()=>({skin:casHx(0xe8b890),jacket:casHx(0x1e4a32),shirt:casHx(0xf4f0e6),vest:casHx(0x1e4a32),tie:casHx(0x0e0e10),pants:casHx(0x1a1a1e),shoes:casHx(0x0a0a0c),hs:'slick',hair:casHx(0x2a2420),glasses:true,stache:true,hat:'cap',hatC:casHx(0x2a7a4a),watch:true,bw:0.94,bd:0.92,bh:0.97}),
+  hi:["Cage is open.","Count it at the window, please."],lines:["Thirty-one years behind bars. These bars. I could leave any time.","I count money all night and dream about it all day. Mostly it's twenties.","Doña Pilar trusts two things: gold and me. In that order.","We pay every winner. With a smile, even. Look, that was the smile.","The vault in the back has a clock lock. Even I can't open it before six. Ask anyway, everybody does."]},
+ gloria:{who:'GLORIA',role:'CASHIER',look:()=>({fem:true,calm:1,sleeves:true,skin:casHx(0xc68a5e),jacket:casHx(0x1e4a32),shirt:casHx(0xf4f0e6),pants:casHx(0x1a1a1e),skirt:0.5,shoes:casHx(0x0a0a0c),hs:'big',hair:casHx(0x1a1012),glasses:true,bling:true,bw:0.9,bd:0.9,bh:0.98}),
+  lines:["Big bills? Little bills? Ignacio likes them facing the same way.","I've seen men cash out a fortune and walk straight back to the wheel. Every night.","My mother says this is a sinful job. My mother plays bingo four nights a week."]},
+ sal:{who:'SAL "THE EYE" FIORENTINO',role:'PIT BOSS',look:()=>({skin:casHx(0xe0b090),jacket:casHx(0x14141a),shirt:casHx(0xffffff),tie:casHx(0x14141a),vest:casHx(0x14141a),pants:casHx(0x14141a),shoes:casHx(0x0a0a0c),hs:'slick',hair:casHx(0x9a9a9a),stache:true,watch:true,bling:true,body:'big',bw:1.12,bd:1.1,bh:1.02}),
+  hi:["I've got my eye on you, pal. Both eyes. That's my job."],lines:["Thirty years in Vegas and Havana. Nobody's palmed a chip on my floor since Nixon.","See the guy in the sweater vest at the second table? Counting cards. Badly. I let him, it's cheaper than television.","Win all you want. Win too smooth and you meet the back door. Nice door. Heavy.","Doña Pilar watches the room. I watch Doña Pilar's room. Same thing, louder.","You got a tell, kid. You touch your collar when you lie. Don't play poker."]},
+ hector:{who:'HECTOR "BOXMAN" RUIZ',role:'CRAPS BOXMAN',look:()=>({skin:casHx(0xb07a52),jacket:casHx(0x14141a),shirt:casHx(0xffffff),tie:casHx(0x7a1022),pants:casHx(0x14141a),shoes:casHx(0x0a0a0c),hs:'normal',hair:casHx(0x1a1410),beard:casHx(0x2a2018),glasses:true,belly:true,bw:1.08,bd:1.08,bh:0.98}),
+  lines:["I sit on the box and I watch the dice. Forty years. My chiropractor has a boat.","The Texan throws them too hard. The dice don't care. I care.","Yo-leven. Never 'eleven'. Somebody hears 'seven' and a whole table cries."]},
+ tiny:{who:'TINY DELACROIX',role:'SALON PRIVE DOOR',look:()=>({skin:casHx(0x5a3a26),jacket:casHx(0xf4f0e6),shirt:casHx(0xffffff),tie:casHx(0x0e0e10),pants:casHx(0x0e0e10),shoes:casHx(0x0a0a0c),hs:'buzz',hair:casHx(0x0e0c0c),shades:true,earpiece:true,watch:true,body:'big',bw:1.38,bd:1.22,bh:1.14}),
+  hi:["Salon Prive. Gold card or the money, sir."],lines:["They call me Tiny. Once. Then they call me sir.","Behind me is the Salon Prive. In front of me is everybody else.","I played two seasons for the Dolphins. Knees. Now I'm a door. Doors don't need knees.","The Count in there tips in lire. I don't know what a lira is. I take it."]},
+ augusto:{who:'AUGUSTO',role:'DOORMAN',look:()=>({skin:casHx(0xd9a37c),jacket:casHx(0x6a0c1e),shirt:casHx(0xffffff),tie:casHx(0xd8b060),pants:casHx(0x1a0a10),shoes:casHx(0x0a0a0c),hs:'normal',hair:casHx(0x8a8a8a),stache:true,hat:'flat',hatC:casHx(0x6a0c1e),bw:1.0,bd:1.0,bh:1.0}),
+  hi:["Bienvenido, señor. Welcome to La Perla."],lines:["I opened this door for Sinatra in '64. He tipped me a hundred. I still have it, it's framed.","Red carpet's vacuumed twice a night. The Texan's boots.","Doña Pilar says a good door is the first thing a guest remembers. I am a very good door."]},
+ mike:{who:'BIG MIKE',role:'DOORMAN',look:()=>({skin:casHx(0xefcaa8),jacket:casHx(0x6a0c1e),shirt:casHx(0xffffff),tie:casHx(0xd8b060),pants:casHx(0x1a0a10),shoes:casHx(0x0a0a0c),hs:'buzz',hair:casHx(0xa5532a),hat:'flat',hatC:casHx(0x6a0c1e),earpiece:true,body:'big',bw:1.2,bd:1.12,bh:1.06}),
+  hi:["Evening. No firearms on the floor."],lines:["No guns, no cameras, no shorts. The shorts rule is Doña Pilar's.","I'm from Boston. I'm the only guy in Miami who owns a coat. This one's the uniform.","Augusto talks about Sinatra. Ask him. Then go get a drink, it takes a while."]},
+ ramon:{who:'RAMÓN',role:'BARTENDER',look:()=>CAS_LOOK.barman(),
+  hi:["What'll it be?"],lines:["Mojito? Cuba libre? Something with an umbrella?","Every big winner sits on that stool. Every big loser too. Same stool.","I make one drink better than anyone in Miami. I'm not telling you which.","The Pearl? Rum, coconut, a drop of grenadine, a pearl onion. Nobody orders it twice. It's on the menu forever."]},
+ luz:{who:'LUZ',role:'BARTENDER',look:()=>({fem:true,calm:1,sleeves:true,skin:casHx(0xb98058),jacket:casHx(0xffffff),shirt:casHx(0xffffff),vest:casHx(0x101012),tie:casHx(0x7a1022),pants:casHx(0x101012),shoes:casHx(0x0a0a0c),hs:'pony',hair:casHx(0x2a1410),bling:true,bw:0.86,bd:0.86,bh:1.0}),
+  lines:["Ramón takes the drinks. I take the confessions. Better tips.","The sailor at the end? Third night. Same beer. Same story about Okinawa.","Tip jar's for the band. The band says it's for me. Nobody's checked."]},
+ cookie:{who:'COOKIE',role:'COCKTAIL WAITRESS',look:()=>CAS_LOOK.waitress(),
+  lines:["Cocktails? Compliments of the house, for card members.","Careful, the craps table gets loud.","My feet hate this carpet. My rent loves it.","Mrs. Goldblum tips in butterscotch. She means well."]},
+ marisol:{who:'MARISOL LUNA',role:'LOUNGE SINGER',look:()=>CAS_LOOK.singer(),
+  lines:["This one's for the gentleman at the roulette wheel. He knows why.","Request? Honey, I take tips.","Bésame mucho, darling. Mucho.","I sang in Havana when I was sixteen. Doña Pilar was the only one who paid on time."]},
+ ray:{who:'RAY',role:'PIANO',look:()=>({...CAS_LOOK.band(),glasses:true,hair:casHx(0x8a8a8a)}),lines:["The piano's out of tune. So's the drummer.","Don't clap between songs, it confuses Tito.","I played for Desi Arnaz once. He sent his soup back. I wrote a song about the soup."]},
+ tito:{who:'TITO',role:'DRUMS',look:()=>({...CAS_LOOK.band(),shades:true,stache:true}),lines:["Two sets and a mambo. The mambo is mandatory.","Ray says I rush. I say Ray drags. Oscar says nothing, he's the bass.","Marisol counts us in. If she glares, that's the tempo."]},
+ oscar:{who:'OSCAR',role:'BASS',look:()=>({...CAS_LOOK.band(),beard:casHx(0x1a1410)}),lines:["Mm.","Bass player. I live back here.","Mm-hm. Nice suit."]},
+ /* regulars */
+ tex:{who:'HARLAN "BIG TEX" BOONE',nick:'BIG TEX',look:()=>({skin:casHx(0xe8a888),jacket:casHx(0xf2ece0),shirt:casHx(0x7aa8d8),tie:casHx(0x2a1a10),pants:casHx(0xf2ece0),shoes:casHx(0x6a3a1a),hs:'normal',hair:casHx(0xd8d8d8),stache:true,hat:'panama',hatC:casHx(0xf2ece0),cigar:true,bling:true,watch:true,belly:true,body:'big',bw:1.2,bd:1.18,bh:1.04}),
+  lines:["Harlan Boone, Midland, Texas. I own oil wells and I'm here to lose some of 'em.","Yo-leven! Little lady, you are my lucky charm. No, you are. Hector, who's my lucky charm?","Back home a man bets on cattle. Down here the cattle bet back.","Son, you look like a man who'd buy a Texan a drink. Kidding. I'm buying."],
+  say:{win:['YEE-HAW! Pay the man!','Hot dice, hot damn!'],lose:['Well, shoot.','Hector, them dice are rigged. Kidding!'],hi:['Howdy, partner!','Pull up, son, the dice are hot!']}},
+ esther:{who:'MRS. ESTHER GOLDBLUM',nick:'MRS. G',look:()=>({fem:true,calm:1,sleeves:true,pads:true,skirt:0.6,skin:casHx(0xf0d0b8),jacket:casHx(0xf4efe8),shirt:casHx(0x14121a),pants:casHx(0xf0d0b8),shoes:casHx(0x2a1a14),hs:'big',hair:casHx(0xdcd6e6),glasses:true,medallion:true,chain:true,bling:true,watch:true,bw:0.92,bd:0.92,bh:0.94}),
+  lines:["My Irving, God rest him, never let me play the slots. Irving's not here. Irving's in Boca. In a box.","This machine and I have an understanding. It takes my money and I yell at it.","Butterscotch? I have butterscotch. A girl should always have butterscotch.","Forty years in the garment district. You think a slot machine scares me?"]},
+ lenny:{who:'LENNY "LUCKY" MARX',nick:'LUCKY',look:()=>({skin:casHx(0xf2a090),jacket:casHx(0x2de2e6),shirt:casHx(0x2de2e6),tee:true,torsoTile:29,pants:casHx(0xe8d8b8),shoes:casHx(0xf2f2f2),hs:'normal',hair:casHx(0xa5532a),hat:'cap',hatC:casHx(0xd8202a),bw:0.98,bd:1.04,bh:0.98}),
+  lines:["Lenny Marx, Dayton, Ohio! First time in Florida! I got sunburn on my sunburn!","They call me Lucky. Well. My mother calls me Lucky. Ironic, she says.","I've got a system. You double after you lose. I've doubled eleven times. I'm due.","Is that a real flamingo out front? It's plastic? Huh. Still counts."],
+  say:{win:['HA! LUCKY LENNY!','Wait till Dayton hears!'],lose:['Double it. DOUBLE IT.','Okay. Okay. Okay.'],hi:['Hi! Lenny! Dayton!','You from around here?']}},
+ prof:{who:'DWIGHT "THE PROFESSOR" PELL',nick:'PROFESSOR',look:()=>({skin:casHx(0xf2d2b8),jacket:casHx(0x8a5a2a),shirt:casHx(0xf4f0e6),vest:casHx(0x8a5a2a),tie:casHx(0x2a3a5a),pants:casHx(0x5a4a3a),shoes:casHx(0x3a2a1a),hs:'normal',hair:casHx(0x4a3a2a),glasses:true,bw:0.9,bd:0.88,bh:1.0}),
+  lines:["Plus two. Plus three. Hm? Nothing. I'm just... humming. In numbers.","I teach statistics at Miami-Dade. This is fieldwork. Tax deductible fieldwork.","The big man in the tuxedo keeps staring at me. I think he likes my vest.","The house edge on this table is half a percent. Unless you know the shoe. Which I don't. Officially."],
+  say:{win:['As predicted.','Statistically inevitable.'],lose:['Variance. Pure variance.','Within one standard deviation.'],hi:['Mm. Good evening.','Sit. Don\'t talk. I\'m... thinking.']}},
+ rico:{who:'RICO VALENTINE',nick:'RICO',look:()=>({skin:casHx(0xc89068),jacket:casHx(0xffffff),shirt:casHx(0x1a1a22),cuban:true,chain:true,pants:casHx(0xffffff),shoes:casHx(0xffffff),hs:'big',hair:casHx(0x14100c),stache:true,bling:true,watch:true,bw:1.0,bd:0.98,bh:1.02}),
+  lines:["Rico Valentine. Studio 54, '79. Ask anybody. Anybody who was there.","Gina picks the numbers, I pick the outfits. We're both winning.","Seventeen black. Always seventeen black. It's my birthday. And Gina's. And the dog's."],
+  say:{win:['DIS-CO! Pay me, baby!','Seventeen, baby!'],lose:['Gina, you said seventeen!','Cold wheel, hot man.'],hi:['Hey, nice threads.','Ciao, bello.']}},
+ gina:{who:'GINA VALENTINE',nick:'GINA',look:()=>({fem:true,calm:1,heels:true,skirt:0.42,skin:casHx(0xe8b890),jacket:casHx(0xd8b050),shirt:casHx(0xd8b050),pants:casHx(0xe8b890),hose:'sheer',shoes:casHx(0xd8b050),hs:'xlong',hair:casHx(0x1a1012),medallion:true,bling:true,bw:0.84,bd:0.84,bh:1.0}),
+  lines:["Rico says seventeen. I say red. Red pays the rent, seventeen pays for Rico's shirts.","We met at a roller disco in Hialeah. He fell on me. Romantic.","Don't tell Rico but I hate disco. I'm a Sinatra girl."],
+  say:{win:['Rico! RICO!','Mama likes!'],lose:['Rico, honey, stop.','Ugh, this wheel.'],hi:['Hi, sugar.','Love the suit.']}},
+ ricky:{who:'RICKY FUEGO',nick:'RICKY',look:()=>({skin:casHx(0xd9a37c),jacket:casHx(0xff8fb8),shirt:casHx(0x2de2e6),tee:true,pants:casHx(0xff8fb8),shoes:casHx(0xffffff),hs:'slick',hair:casHx(0x1a1410),shades:true,cuban:true,chain:true,bling:true,watch:true,bw:1.0,bd:1.0,bh:1.0}),
+  lines:["What do I do? Import, export. Mostly import. Don't ask what.","My boat's faster than the Coast Guard's. My luck isn't.","This suit? Fontaine. Felix made it in a day. I paid for a week.","I'll bet you the boat. No, the other boat."],
+  say:{win:['FUEGO! Everybody drinks!','Put it on the boat!'],lose:['That was the cheap money.','Whatever. More where that came from.'],hi:['You look like a guy who knows a guy.','Hey, amigo.']}},
+ count:{who:'COUNT VITTORIO DI SALINA',nick:'THE COUNT',look:()=>({skin:casHx(0xe8c098),jacket:casHx(0xf4f0e6),shirt:casHx(0x0e0e10),tie:casHx(0x7a1022),pants:casHx(0x0e0e10),shoes:casHx(0x0a0a0c),hs:'slick',hair:casHx(0x2a2218),shades:true,watch:true,bling:true,cigar:true,bw:0.96,bd:0.94,bh:1.04}),
+  lines:["Vittorio di Salina. My family lost Sicily at cards in 1860. I am winning it back, slowly.","In Monte Carlo they bow. In Miami they say 'hey, pal'. I am learning to love 'hey, pal'.","The big gentleman at the rope? Tiny? An oak. I tip him in lire. He seems happy.","Money is vulgar, my friend. Losing it with style is an art."],
+  say:{win:['Bellissimo.','But of course.'],lose:['Ah, pazienza.','A trifle.'],hi:['Buonasera.','Sit, sit. We are all friends here.']}},
+ zsa:{who:'MADAME ZSA ZSA KOVÁCS',nick:'MADAME',look:()=>({fem:true,calm:1,sleeves:true,heels:true,skirt:0.64,skin:casHx(0xf2d6c0),jacket:casHx(0x5a1a6a),shirt:casHx(0x5a1a6a),pants:casHx(0xf2d6c0),shoes:casHx(0x1a0a1a),hs:'big',hair:casHx(0xe8c860),medallion:true,chain:true,bling:true,watch:true,bw:0.88,bd:0.88,bh:1.0}),
+  lines:["Darling, I have had five husbands and one roulette system. The system lasted longest.","In Budapest my grandmother read cards. I play them. It is more profitable.","The Count is not a real count, darling. I know because I am not a real madame."],
+  say:{win:['Divine, darling!','Champagne for the table!'],lose:['Darling, no.','The wheel is jealous of me.'],hi:['Darling!','Sit by me, you have lucky hands.']}},
+ joe:{who:'SAILOR JOE KOWALSKI',nick:'JOE',look:()=>({skin:casHx(0xf0c8a0),jacket:casHx(0xf6f6f6),shirt:casHx(0xf6f6f6),tie:casHx(0x14243a),pants:casHx(0xf6f6f6),shoes:casHx(0x0e0e10),hs:'buzz',hair:casHx(0xc89850),hat:'beanie',hatC:casHx(0xf6f6f6),bw:1.04,bd:1.0,bh:1.02}),
+  lines:["Shore leave, buddy! Seventy-two hours and I already lost forty of 'em.","USS Biddle, out of Mayport. Don't tell the Chief I was here.","You ever been to Okinawa? Let me tell you about Okinawa. Luz says I've told everybody about Okinawa."]},
+ morty:{who:'MORTY FEINBERG',nick:'MORTY',look:()=>({skin:casHx(0xf0c8a8),jacket:casHx(0x2a8a8a),shirt:casHx(0xffffff),pants:casHx(0x2a8a8a),shoes:casHx(0xffffff),hs:'buzz',hair:casHx(0xd8d8d8),glasses:true,watch:true,belly:true,bw:1.04,bd:1.1,bh:0.94}),
+  lines:["Forty-one years in dry cleaning, Queens. Now I sit on a stool in Miami. This is the dream, kid.","Sylvia's on the nickel slots. I'm on the stool. It's a system.","You know what a Cuba libre costs in Queens? Neither do I, I never had one before Tuesday."]},
+ sylvia:{who:'SYLVIA FEINBERG',nick:'SYLVIA',look:()=>({fem:true,calm:1,sleeves:true,skin:casHx(0xf0c8a8),jacket:casHx(0xff8fb8),shirt:casHx(0xff8fb8),pants:casHx(0xff8fb8),shoes:casHx(0xffffff),hs:'big',hair:casHx(0xb05a3a),glasses:true,hat:'cap',hatC:casHx(0xffffff),bling:true,bw:0.94,bd:0.96,bh:0.92}),
+  lines:["Morty's at the bar. Morty is always at the bar. I'm on a hot streak, don't talk to me.","Pearl Diver is the best machine in the building. I've played all of them. Twice.","Esther Goldblum says this one's hers. Esther can wait."]},
+ father:{who:"FATHER DECLAN O'MALLEY",nick:'FATHER',look:()=>({skin:casHx(0xf2c8b0),jacket:casHx(0x0e0e12),shirt:casHx(0x0e0e12),tie:casHx(0xf6f6f6),pants:casHx(0x0e0e12),shoes:casHx(0x0a0a0c),hs:'normal',hair:casHx(0xd8d8d8),glasses:true,bw:0.96,bd:1.0,bh:0.98}),
+  lines:["The collection plate's been light, my son. The Lord helps those who play three coins.","Saint Patrick's has a new roof coming. Lord, one more pearl.","The Cardinal? A man of the cloth? Ha. That one wears the cloth like a getaway car."]},
+ dolores:{who:'DOLORES',nick:'DOLORES',look:()=>({fem:true,calm:1,heels:true,skirt:0.4,skin:casHx(0x8a5a3a),jacket:casHx(0xffffff),shirt:casHx(0xffffff),pants:casHx(0x8a5a3a),shoes:casHx(0xffffff),hs:'afro',hair:casHx(0x14100c),medallion:true,bling:true,bw:0.86,bd:0.86,bh:1.0}),
+  lines:["I get married Saturday. Tonight I'm getting rich. One of these is going to happen.","The girls are at the wheel. I'm resting my feet. Eight hours in these heels, honey.","If you see a man named Clarence, I'm not here."]}};
+/* named regulars at the tables (seat index, never yours), on the slots, at the bar and in the lounge */
+const CAS_DEALER={bj1:'MILO',bj2:'ROSA',cr:'DUKE',ro1:'INES',ro2:'FRANKIE',bjx:'VALENTINA',rox:'MONSIEUR LUC'};/* the dealers' name badges */
+const CAS_REG_TABLE={bj1:{0:'lenny'},bj2:{0:'prof'},cr:{0:'tex'},ro1:{0:'rico',2:'gina'},ro2:{0:'ricky'},bjx:{0:'count'},rox:{0:'zsa'}};
+const CAS_REG_SLOT={0:'esther',9:'sylvia',22:'father'},CAS_REG_STOOL={0:'joe',3:'morty'};
+/* everybody else on the floor: dressed for an evening at La Perla, not for the beach */
+function casGuest(){if(Math.random()<0.45){const sk=casHx(pick([0xf0c8a0,0xd9a37c,0x8a5a3a,0xefcaa8,0x6b4226,0xc68a5e])),c=casHx(pick([0x0e0e12,0xc0142c,0xd8b050,0xf4f0e8,0x2a1a5a,0x0a5a5a,0xff6fae,0xc9b6f2]));
+  return femWear({fem:true,calm:1,sleeves:Math.random()<0.4,skirt:rnd(0.5,0.66),skin:sk,jacket:c,shirt:c,pants:sk,shoes:pick([casHx(0x0e0e12),c]),hs:pick(['big','waves','bob','long','pony','xlong']),hair:casHx(pick([0x14100c,0x5a3a20,0xe0c070,0xb05a3a,0x2a2228])),medallion:Math.random()<0.5,bling:Math.random()<0.6,bw:rnd(0.82,0.9),bd:rnd(0.82,0.9),bh:rnd(0.96,1.02)});}
+ const tux=Math.random()<0.5,sk=casHx(pick([0xf0c8a0,0xd9a37c,0x8a5a3a,0xefcaa8,0x6b4226,0xc68a5e]));
+ return {calm:0.8,skin:sk,jacket:casHx(tux?pick([0x0e0e12,0xf4f0e6,0x0e0e12,0x5a0a1a]):pick([0x9ad8e0,0xf6e3b4,0xc9b6f2,0x2a2a33,0xff8fb8,0xf4f0e6])),shirt:casHx(tux?0xffffff:pick([0xff6fae,0x2de2e6,0x1a1a22,0xffd36b])),tie:tux?casHx(0x0e0e12):undefined,tee:!tux&&Math.random()<0.4,
+  pants:casHx(tux?0x0e0e12:pick([0xf2f2f2,0x2a2030,0xd8d0b8])),shoes:casHx(pick([0x0a0a0c,0x2a1a14,0xffffff])),hs:pick(['slick','normal','big','buzz']),hair:casHx(pick([0x101010,0xe8c860,0x6a3a1a,0xd8d8d8,0x8a8a8a])),stache:Math.random()<0.3,
+  shades:!tux&&Math.random()<0.35,glasses:Math.random()<0.15,watch:Math.random()<0.5,bling:Math.random()<0.4,chain:!tux&&Math.random()<0.3,belly:Math.random()<0.2,bw:rnd(0.92,1.08),bd:rnd(0.92,1.1),bh:rnd(0.95,1.04)};}
+
 /* ---------- people: lines when you walk up, and when you talk ---------- */
 function casLines(){if(typeof NPC_CHAT!=='object'||NPC_CHAT.pilar)return;
  NPC_CHAT.pilar=["In Havana the tables never closed. Here they close at six. Progress.","Play what you like, cariño. The house is patient.","I dealt cards for Meyer's people at the Riviera. Nobody cheated twice.","The Cardinal? He counted my cage in '58. He still owes me a dance.","My dealers are honest. It is the cards that lie.","A gentleman tips the dealer. The dealer remembers."];
@@ -121,6 +203,7 @@ function casLines(){if(typeof NPC_CHAT!=='object'||NPC_CHAT.pilar)return;
  NPC_CHAT.csec=["Welcome to La Perla. No firearms on the floor.","Enjoy your evening, sir.","The lady at the door says you're a regular."];
  NPC_CHAT.gambler=["Hit me. No wait. Don't hit me.","Red came up six times. It's due black. It's DUE.","I'm up! I'm down. I'm up!","My wife thinks I'm at bowling.","Seven, baby, seven!","This machine is warm, I can feel it.","Never split tens. Never.","Lucky shirt. Lucky socks. Unlucky everything else."];
  NPC_CHAT.punter=["First time in Miami. The ocean, the casino, the ocean.","I'm just watching. I'm only watching.","Did you see the guy who hit the jackpot? Me neither.","My system can't lose. It's lost, but it can't."];
+ for(const [id,c] of Object.entries(CAS_CAST)){NPC_CHAT['cc_'+id]=c.lines;if(c.hi)NPCLINES['cc_'+id]=[c.hi];}
  for(const k of ['pilar','cashier','csec','barman'])NPCLINES[k]=NPCLINES[k]||[[k==='pilar'?"Bienvenido a La Perla.":k==='csec'?"Evening, sir. Welcome to La Perla.":k==='barman'?"What'll it be?":"Cage is open."]];}
 
 /* ---------- setup ---------- */
@@ -144,32 +227,34 @@ function casSetup(g){const O=1,W=g.W,H=g.H;casLines();casProg();
  R(5.5,1.3,3.2,0.6);R(2.0,4.5,0.8,2.0);R(9.0,4.5,0.8,2.0);R(42.6,1.6,1.4,0.9);
  /* staff */
  const add=(kind,look,x,z,a,more)=>{const n=makeChar(x+O,z+O,look,false);Object.assign(n,{kind,state:'idle',a,a0:a,r:0.3,said:false},more||{});n.body=n.look.body;g.npcs.push(n);return n;};
+ /* one of the cast: their own kind (their lines), their name on the TALK button */
+ const cast=(id,x,z,a,more)=>{const c=CAS_CAST[id];const n=add('cc_'+id,c.look(),x,z,a,more);n.who=c.who;n.cast=id;return n;};
  C.pilar=add('pilar',CAS_LOOK.pilar(),22.5,11.7,0);
- C.cashier=add('cashier',CAS_LOOK.cashier(),5.5,7.1,0);add('cashier',CAS_LOOK.cashier(),2.6,6.6,0.4);
+ C.cashier=cast('ignacio',5.5,7.1,0);cast('gloria',2.6,6.6,0.4);
  C.dealers={};CAS_TABLES.forEach((t,i)=>{const dz=t.game==='bj'?-0.95:t.game==='roul'?-1.05:-1.45,dx=t.game==='roul'?0.9:0;
-  const d=add('cdealer',i%2?CAS_LOOK.fdealer():CAS_LOOK.dealer(),t.x+dx,t.z+dz,0);C.dealers[t.id]=d;
-  if(t.game==='craps'){add('cdealer',CAS_LOOK.dealer(),t.x-1.0,t.z-1.45,0);add('pitboss',CAS_LOOK.pitboss(),t.x+1.0,t.z-1.45,0);}});
- add('pitboss',CAS_LOOK.pitboss(),19.6,16.2,Math.PI/2);
- C.barman=add('barman',CAS_LOOK.barman(),42.5,16.4,-Math.PI/2);add('barman',CAS_LOOK.barman(),42.5,19.8,-Math.PI/2);
- add('csec',NPCLOOK.guard(),19.2,25.9,0);add('csec',NPCLOOK.guard(),25.8,25.9,0);C.bouncer=add('csec',NPCLOOK.guard(),36.0,11.2,0);
+  const d=add('cdealer',i%2?CAS_LOOK.fdealer():CAS_LOOK.dealer(),t.x+dx,t.z+dz,0);d.who=CAS_DEALER[t.id];C.dealers[t.id]=d;
+  if(t.game==='craps'){const st=add('cdealer',CAS_LOOK.dealer(),t.x-1.0,t.z-1.45,0);st.who='PACO';cast('hector',t.x+1.0,t.z-1.45,0);}});
+ C.sal=cast('sal',19.6,16.2,Math.PI/2);
+ C.barman=cast('ramon',42.5,16.4,-Math.PI/2);cast('luz',42.5,19.8,-Math.PI/2);
+ cast('augusto',19.2,25.9,0);cast('mike',25.8,25.9,0);C.bouncer=cast('tiny',36.0,11.2,0);
  /* the lounge stage: the singer at the front, the trio behind (they stand on the stage, 0.42 up) */
- C.singer=add('singer',CAS_LOOK.singer(),22.5,3.6,0,{y:0.42});
- for(const [x,z,a] of [[16.6,2.6,0.5],[27.4,2.4,-0.4],[24.6,1.6,0]])add('band',CAS_LOOK.band(),x,z,a,{y:x<17||x>24&&x<25?0.42+SEAT_Y+0.12:0.42,seat:x<17||(x>24&&x<25),seatK:x<17||(x>24&&x<25)?1:0});
+ C.singer=cast('marisol',22.5,3.6,0,{y:0.42});C.singer.sing=1;
+ for(const [x,z,a,id] of [[16.6,2.6,0.5,'ray'],[27.4,2.4,-0.4,'oscar'],[24.6,1.6,0,'tito']])cast(id,x,z,a,{y:x<17||x>24&&x<25?0.42+SEAT_Y+0.12:0.42,seat:x<17||(x>24&&x<25),seatK:x<17||(x>24&&x<25)?1:0});
  /* the waitress on her rounds */
- C.wait=add('cwaitress',CAS_LOOK.waitress(),CAS_WAIT[0][0],CAS_WAIT[0][1],0,{wi:1});
+ C.wait=cast('cookie',CAS_WAIT[0][0],CAS_WAIT[0][1],0,{wi:1});
  /* regulars: at the tables, on the slots, at the bar, in the lounge; and a few walking the floor */
- const gam=(x,z,a,y,seat)=>add('gambler',NPCLOOK.guest(),x,z,a,seat===false?{}:{seat:true,seatK:1,y:y===undefined?SEAT_Y+0.2:y});
+ const gam=(x,z,a,y,seat,id)=>{const m=seat===false?{}:{seat:true,seatK:1,y:y===undefined?SEAT_Y+0.2:y};return id?cast(id,x,z,a,m):add('gambler',casGuest(),x,z,a,m);};
  /* every seat but yours is taken (the salon keeps one free); the same regulars play beside you in the game screen */
  C.seated={};for(const t of CAS_TABLES){const L=CAS_SEATS[t.game];L.forEach(([dx,dz,a],k)=>{if(k===CAS_MYSEAT[t.id]||(t.vip&&k>2))return;
-  const n=gam(t.x+dx,t.z+dz,a,undefined,t.game!=='craps');n.tbl=t;(C.seated[t.id]=C.seated[t.id]||[]).push({k,n});});
+  const n=gam(t.x+dx,t.z+dz,a,undefined,t.game!=='craps',(CAS_REG_TABLE[t.id]||{})[k]);n.tbl=t;(C.seated[t.id]=C.seated[t.id]||[]).push({k,n});});
   /* railbirds: a couple standing behind the players, on the side away from your chair */
   if(!t.vip){const my=CAS_SEATS[t.game][CAS_MYSEAT[t.id]][0],sd=my>0?-1:1,back=t.game==='craps'?2.25:t.game==='roul'?1.75:1.65;
-   for(const [ox,oz] of t.game==='craps'?[[sd*0.4,0.1],[sd*1.3,0],[sd*2.2,0.15]]:[[sd*0.75,0],[sd*1.45,-0.2]]){const n=add('punter',NPCLOOK.guest(),t.x+ox,t.z+back+oz,Math.PI);n.tbl=t;n.rail=1;C.rail.push(n);}}}
- for(const m of CAS_SLOTS)if(CAS_SLOT_BUSY.has(m.i)){const s=casSlotSeat(m);gam(s.x,s.z,s.a,SEAT_Y+0.3);}
- for(const [k,s] of CAS_STOOLS.entries())if(k%3!==1)gam(s.x,s.z,s.a,SEAT_Y+0.47);
- gam(CAS_SOFAS[0].x,CAS_SOFAS[0].z,CAS_SOFAS[0].a,SEAT_Y);gam(CAS_SOFAS[3].x,CAS_SOFAS[3].z,CAS_SOFAS[3].a,SEAT_Y);
+   for(const [ox,oz] of t.game==='craps'?[[sd*0.4,0.1],[sd*1.3,0],[sd*2.2,0.15]]:[[sd*0.75,0],[sd*1.45,-0.2]]){const n=add('punter',casGuest(),t.x+ox,t.z+back+oz,Math.PI);n.tbl=t;n.rail=1;C.rail.push(n);}}}
+ for(const m of CAS_SLOTS)if(CAS_SLOT_BUSY.has(m.i)){const s=casSlotSeat(m);gam(s.x,s.z,s.a,SEAT_Y+0.3,true,CAS_REG_SLOT[m.i]);}
+ for(const [k,s] of CAS_STOOLS.entries())if(k%3!==1)gam(s.x,s.z,s.a,SEAT_Y+0.47,true,CAS_REG_STOOL[k]);
+ gam(CAS_SOFAS[0].x,CAS_SOFAS[0].z,CAS_SOFAS[0].a,SEAT_Y,true,'dolores');gam(CAS_SOFAS[3].x,CAS_SOFAS[3].z,CAS_SOFAS[3].a,SEAT_Y);
  for(const [x,z] of CAS_LOUNGE.slice(1,3))gam(x-0.7,z,Math.PI/2,SEAT_Y+0.12);
- for(let i=0;i<10;i++)C.walk.push(add('punter',NPCLOOK.guest(),[13,19.6,25.4,31.6,22.5,13,31.6,19.6,25.4,13][i],[10,9.6,22.4,14,22.6,20,20.5,22.6,9.6,15][i],0));
+ for(let i=0;i<10;i++)C.walk.push(add('punter',casGuest(),[13,19.6,25.4,31.6,22.5,13,31.6,19.6,25.4,13][i],[10,9.6,22.4,14,22.6,20,20.5,22.6,9.6,15][i],0));
  /* lights: warm pools over the tables, pink over the slots, gold on the stage, cool in the salon */
  g.lights.push(...CAS_TABLES.slice(0,5).map(t=>({x:t.x+O,y:2.4,z:t.z+O,r:3.6,c:[1.3,1.05,0.75]})),
   {x:5.6,y:2.4,z:13+O,r:5,c:[1.2,0.5,1.0]},{x:7.6,y:2.4,z:19+O,r:5,c:[0.5,0.9,1.3]},{x:22.5+O,y:2.6,z:3+O,r:6,c:[1.3,0.95,0.55]},
@@ -191,7 +276,12 @@ function casTargets(g,t){const O=1,C=g.casino;if(!C)return;
  seatTargets(g,t,casSeatList(g));
  /* everybody else with something to say */
  const p=g.player;let nb=null,nd=1.7;if(p)for(const q of g.npcs){if(!NPC_CHAT[q.kind]||q===C.pilar)continue;const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<nd){nd=d;nb=q;}}
- if(nb)t.push({k:'talk',n:nb,x:nb.x,z:nb.z,r:1.7,lbl:'TALK'});}
+ if(nb)t.push(nb.cast?{k:'cas',fn:()=>casTalk(g,nb),x:nb.x,z:nb.z,r:1.7,lbl:'TALK TO '+nb.who}:{k:'talk',n:nb,x:nb.x,z:nb.z,r:1.7,lbl:nb.who?'TALK TO '+nb.who:'TALK'});}
+/* the cast talk in full lines, so a long story comes out a phrase at a time over the speaker's head (a popup doesn't wrap) */
+function casChunks(L,max){max=max||46;const out=[];let cur='';for(const w of L.split(' ')){if(cur&&(cur+' '+w).length>max){out.push(cur);cur=w;}else cur=cur?cur+' '+w:w;if(/[.!?]$/.test(w)&&cur.length>max*0.55){out.push(cur);cur='';}}if(cur)out.push(cur);return out;}
+function casTalk(g,n){if(g.chatT>g.T)return;const pool=NPC_CHAT[n.kind]||[];if(!pool.length)return;n.li=((n.li===undefined?Math.floor(Math.random()*pool.length):n.li)+1)%pool.length;n.said=true;
+ const parts=casChunks(pool[n.li]),qg=g.quipGen=(g.quipGen||0)+1;g.chatT=g.T+parts.length*1.6;g.talkT=parts.length*1.6+0.4;g.popups=g.popups.filter(q=>Math.hypot(q.x-n.x,q.z-n.z)>0.6);sfx('blip');
+ const say=t=>{if(G===g&&g.quipGen===qg){g.popups=g.popups.filter(q=>Math.hypot(q.x-n.x,q.z-n.z)>0.6);popup(n.x,n.z,t,'#ffe9a8');}};parts.forEach((t,i)=>i?setTimeout(()=>say(t),i*1600):say(t));}
 /* bar stools and lounge sofas you can sit on (the busy ones are skipped by seatTargets) */
 function casSeatList(g){const O=1;return CAS_STOOLS.map(s=>({x:s.x+O,z:s.z+O,a:s.a,y:SEAT_Y+0.47,lbl:'SIT AT THE BAR',out:{x:s.x+O-0.8,z:s.z+O}})).concat(CAS_SOFAS.map(s=>({x:s.x+O,z:s.z+O,a:s.a,lbl:'SIT IN THE LOUNGE'})));}
 function casSeat(tb){const [dx,dz,a]=CAS_SEATS[tb.game][CAS_MYSEAT[tb.id]];return {x:tb.x+dx+1,z:tb.z+dz+1,a};}
@@ -222,7 +312,7 @@ function casTick(dt,g){const C=g.casino;if(!C)return;C.T+=dt;const p=g.player;
  /* the salon: no card, no cash, no entry */
  if(p&&!casVipOk()&&p.x>34.6&&p.x<42.6&&p.z<11.3&&p.z>10.2){p.z=11.35;if(C.T>C.warn){C.warn=C.T+4;casBouncer(g);}}
  /* the singer sways, the band nods along */
- for(const n of g.npcs){if(n.kind==='singer'){n.a=Math.sin(C.T*0.9)*0.35;n.walk=(n.walk||0)+dt*2;}else if(n.kind==='band')n.walk=(n.walk||0)+dt*(n.seat?0:1.5);}}
+ for(const n of g.npcs){if(n.sing){n.a=Math.sin(C.T*0.9)*0.35;n.walk=(n.walk||0)+dt*2;}else if(n.cast==='ray'||n.cast==='tito'||n.cast==='oscar')n.walk=(n.walk||0)+dt*(n.seat?0:1.5);}}
 const CAS_FLOOR=[12.8,32.4,9.4,22.8];/* the walkers keep to the floor round the pit */
 function casWalk(n,dt,g,p){const d=p?Math.hypot(p.x-n.x,p.z-n.z):9;n.vx=0;n.vz=0;if(d<1.3)return;const O=1;
  const free=(x,z)=>!g.solids.some(s=>Math.abs(x-s.x)<s.w/2+0.45&&Math.abs(z-s.z)<s.d/2+0.45)&&!isBlock(Math.floor(x),Math.floor(z));
@@ -236,8 +326,10 @@ function casStatic(B,g){const O=1,bx=(x,y,z,sx,sy,sz,c,em,ry)=>B.box(TRS(x+O,y,z
   GOLDC=[1,0.8,0.32],GOLDD=[0.75,0.55,0.18],RED=[0.62,0.05,0.12],FELT=[0.06,0.42,0.22],FELTB=[0.05,0.22,0.5],WOOD=[0.36,0.18,0.08],BLK=[0.06,0.05,0.07],WH=[0.95,0.94,0.9],CH=[0.78,0.8,0.84],PINK=[1,0.3,0.7],CYAN=[0.25,0.9,1];
  const r0=B.round;B.round=0;
  /* ===== the front: a gold marquee over the doors, an awning, the red carpet, gold ropes ===== */
- mallSign(B,22.5+O,3.05,27.12+O,['CASINO LA PERLA','SLOTS · TABLES · LOUNGE'],GOLDC,0.5,PINK);
- bx(22.5,2.45,28.45,6.4,0.06,0.9,RED);for(const s of [-1,1])bx(22.5+s*3.15,1.22,28.85,0.06,2.44,0.06,GOLDC);bx(22.5,2.4,28.9,6.4,0.1,0.04,GOLDC,true);
+ /* the La Perla plaque over the doors, leaned back to the street, on a dark board with gold posts */
+ {const L=CAS_MARQ;casTilt(B,L.y,L.z+O,L.t,b=>{b.box(TRS(22.5+O,L.y,L.z+O-0.06,0,L.w+0.24,L.w/2+0.24,0.1),[0.05,0.03,0.08]);b.box(TRS(22.5+O,L.y,L.z+O-0.005,0,L.w+0.12,L.w/2+0.12,0.02),GOLDD);});
+  casLogo(B,22.5+O,L.y,L.z+O+0.02,L.w,{tilt:L.t,em:1,k:NX?0.5:0.92});for(const s of [-1,1])bx(22.5+s*(L.w/2-0.3),1.35+0.6,27.55,0.08,1.2,0.08,GOLDD);}
+ bx(22.5,2.45,28.45,6.4,0.06,0.9,RED);for(const s of [-1,1])bx(22.5+s*3.15,1.22,28.85,0.06,2.44,0.06,GOLDC);bx(22.5,2.4,28.9,6.4,0.1,0.04,CAS_SIGNG,true);
  bx(22.5,0.012,28.6,4.2,0.012,1.7,RED);for(const s of [-1,1]){bx(22.5+s*2.15,0.016,28.6,0.06,0.012,1.7,GOLDC);for(const zz of [28.0,29.2]){bx(22.5+s*2.6,0.45,zz,0.08,0.9,0.08,GOLDC);bx(22.5+s*2.6,0.92,zz,0.14,0.08,0.14,GOLDC);}bx(22.5+s*2.6,0.78,28.6,0.04,0.04,1.2,[0.7,0.05,0.12]);}
  /* the front glass (H): frames, a streak; the bulbs round the marquee are drawn per frame */
  for(let x=0;x<45;x++){const c=g.rows[27+O]&&g.rows[27+O][x+O];if(c!=='H')continue;bx(x+0.5,2.6,27.5,1,0.08,0.12,GOLDD);bx(x,1.45,27.5,0.06,2.3,0.06,GOLDD);bx(x+0.5,0.36,27.5,0.98,0.02,0.04,[0.6,0.85,0.95],true);}
@@ -252,19 +344,19 @@ function casStatic(B,g){const O=1,bx=(x,y,z,sx,sy,sz,c,em,ry)=>B.box(TRS(x+O,y,z
  for(let x=1;x<=10;x++){bx(x+0.5,2.55,8.5,1,0.1,0.14,GOLDD);for(let k=0;k<5;k++)bx(x+0.1+k*0.2,1.45,8.5,0.035,2.1,0.035,GOLDC);if(x%3===2){bx(x+0.5,0.95,8.62,0.9,0.05,0.3,WOOD);bx(x+0.5,1.0,8.62,0.5,0.02,0.24,WH);}}
  bx(5.5,1.2,1.25,3.2,2.4,0.5,[0.5,0.52,0.56]);bx(5.5,1.2,1.52,1.8,1.8,0.06,[0.62,0.64,0.68]);for(let i=0;i<6;i++){const a=i*TAU/6;bx(5.5+Math.cos(a)*0.45,1.2+Math.sin(a)*0.45,1.58,0.1,0.1,0.04,GOLDC);}
  for(const sx of [2.0,9.0]){bx(sx,0.5,4.5,0.8,1.0,2.0,WOOD);bx(sx,1.02,4.5,0.82,0.04,2.02,[0.2,0.4,0.25]);for(let k=0;k<5;k++)bx(sx,1.08+((k*3)%2)*0.06,3.7+k*0.4,0.3,0.06+((k*5)%3)*0.04,0.16,[0.45,0.7,0.4]);}
- mallSign(B,5.5+O,2.95,8.38+O,['THE CAGE','PEARL CLUB · CASHIER'],GOLDC,0.36,GOLDC);
+ casSign(B,5.5+O,2.75,8.38+O,['THE CAGE','PEARL CLUB · CASHIER'],CAS_SIGNG,0.36,CAS_SIGNG);
  /* ===== the lounge stage: boards, a gold edge, the piano, the drums, the bass, the sign ===== */
  bx(22.5,0.43,3,17,0.02,4,[0.32,0.14,0.08]);bx(22.5,0.21,5.02,17.04,0.42,0.04,[0.45,0.05,0.12]);bx(22.5,0.43,5.03,17.06,0.04,0.06,GOLDC);for(let x=14.5;x<31;x+=1.5)bx(x,0.3,5.06,0.12,0.06,0.03,[1.2,1.0,0.6],true);
  bx(22.5,1.5,1.05,17,2.2,0.06,[0.35,0.04,0.1]);for(let x=14.6;x<31;x+=0.8)bx(x,1.5,1.1,0.12,2.2,0.04,[0.45,0.06,0.14]);
  {const y=0.44;bx(16.0,y+0.5,1.9,1.4,0.18,1.6,BLK);bx(16.0,y+0.25,1.9,0.12,0.5,0.12,BLK);bx(16.0,y+0.62,2.7,1.3,0.04,0.2,WH);bx(16.0,y+0.72,1.6,1.3,0.5,0.06,BLK,false,0.0);
   bx(24.6,y+0.25,2.2,0.5,0.4,0.5,[0.85,0.12,0.2]);bx(24.0,y+0.4,2.5,0.36,0.22,0.36,[0.85,0.12,0.2]);bx(25.2,y+0.4,2.5,0.36,0.22,0.36,[0.85,0.12,0.2]);for(const [x,yy] of [[24.0,0.85],[25.3,0.95]])bx(x,y+yy,2.0,0.4,0.02,0.4,GOLDC);
   B.box(A.mul(A.mul(A.T(27.75+O,y+0.85,2.5+O),A.RZ(-0.18)),A.S(0.36,1.6,0.16)),[0.55,0.28,0.1]);bx(22.5,y+0.7,3.95,0.04,1.4,0.04,CH);bx(22.5,y+1.42,3.95,0.08,0.12,0.08,BLK);}
- mallSign(B,22.5+O,2.45,1.15+O,['LA PERLA LOUNGE'],PINK,0.38,GOLDC);
+ casLogo(B,22.5+O,2.05,1.13+O,2.6,{tilt:0.32,em:1,k:NX?0.45:0.8});casSign(B,22.5+O,0.95,5.12+O,['LA PERLA LOUNGE'],CAS_SIGNP,0.2,CAS_SIGNG,1.2);
  for(const [x,z] of CAS_LOUNGE){bx(x,0.36,z,0.12,0.72,0.12,GOLDD);bx(x,0.72,z,0.8,0.04,0.8,BLK);bx(x,0.82,z,0.08,0.16,0.08,[1.2,0.9,0.5],true);for(const s of [-1,1])casChair(B,x+s*0.7+O,z+O,s>0?-Math.PI/2:Math.PI/2,RED);}
  /* ===== SALON PRIVE: glass with gold frames, a chandelier, a sofa, the sign ===== */
  for(let z=0;z<11;z++)for(let x=33;x<45;x++){const c=g.rows[z+O]&&g.rows[z+O][x+O];if(c!=='H')continue;const ew=g.rows[z+O][x+O-1]==='H'||g.rows[z+O][x+O+1]==='H';
   if(ew&&z===10){bx(x+0.5,2.6,10.5,1,0.08,0.12,GOLDD);bx(x,1.45,10.5,0.06,2.3,0.06,GOLDD);}else{bx(33.5,2.6,z+0.5,0.12,0.08,1,GOLDD);bx(33.5,1.45,z,0.06,2.3,0.06,GOLDD);}}
- mallSign(B,38.5+O,2.9,10.62+O,['SALON PRIVE'],[0.85,0.75,1],0.36,GOLDC);
+ casSign(B,38.5+O,2.7,10.62+O,['SALON PRIVE','BLACK PEARL · GOLD CARD'],[0.72,0.62,0.95],0.34,CAS_SIGNG);
  for(const s of [-1,1]){bx(38.5+s*1.6,0.45,10.8,0.08,0.9,0.08,GOLDC);bx(38.5+s*1.6,0.92,10.8,0.14,0.08,0.14,GOLDC);}
  bx(42.6,0.3,1.6,1.4,0.36,0.9,[0.2,0.16,0.3]);bx(42.6,0.62,1.2,1.4,0.5,0.14,[0.2,0.16,0.3]);
  /* ===== the slot banks: cabinets on a plinth, a sign over each end ===== */
@@ -303,16 +395,33 @@ function casStatic(B,g){const O=1,bx=(x,y,z,sx,sy,sz,c,em,ry)=>B.box(TRS(x+O,y,z
   for(const s of CAS_STOOLS)casStool(B,s.x+O,s.z+O,0.72);
   for(const s of CAS_SOFAS)bx(s.x-0.1,0.22,s.z,0.8,0.44,1.0,[0.55,0.08,0.18]);for(const zz of [16.4,19.6])bx(35.1,0.5,zz,0.3,0.6,2.2,[0.55,0.08,0.18]);
   bx(36.9,0.24,17.6,0.9,0.04,2.4,[0.1,0.1,0.12]);bx(36.9,0.12,17.6,0.8,0.24,2.2,GOLDD);}
- mallSign(B,38.5+O,2.8,11.6+O,['THE PEARL BAR'],PINK,0.32,CYAN);
+ casSign(B,41.0+O,2.35,13.4+O,['THE PEARL BAR'],CAS_SIGNP,0.26,[0.2,0.7,0.8]);
+ /* the logo inlaid in the marble at the doors and in the carpet of the pit, the way the camera sees the floor */
+ casLogo(B,22.5+O,0.018,26.25+O,2.9,{flat:1,k:0.95});casLogo(B,22.5+O,0.018,21.3+O,3.6,{flat:1,k:0.85});
+ bx(22.5,0.012,21.3,3.9,0.01,2.1,GOLDD);
  B.round=r0;}
 /* a little bar stool / table stool: chrome post, red cushion */
 function casStool(B,x,z,h){B.box(TRS(x,h/2,z,0,0.05,h,0.05),[0.78,0.8,0.84]);B.box(TRS(x,0.02,z,0,0.32,0.04,0.32),[0.6,0.6,0.64]);B.box(TRS(x,h+0.04,z,0,0.36,0.08,0.36),[0.62,0.06,0.14]);}
 function casChair(B,x,z,a,col){const c=Math.cos(a),s=Math.sin(a),P=(dx,y,dz,sx,sy,sz,cc)=>B.box(TRS(x+dx*c+dz*s,y,z-dx*s+dz*c,a,sx,sy,sz),cc);P(0,0.42,0,0.42,0.08,0.42,col);P(0,0.7,-0.2,0.42,0.5,0.06,col);P(0,0.2,0,0.06,0.4,0.06,[0.75,0.55,0.18]);}
 
+/* the La Perla logo (renderer.js laPerlaLogo, atlas cells CAS_LOGO_T.., CAS_LOGO_C across and 3 down) as a grid of quads, w wide and w/2 tall.
+   Leaned back by tilt (radians, 0 = upright facing the street camera) so it reads from the high camera; flat:true lays it
+   in the floor, reading from the south. em: unlit (glowing sign), k: brightness. World coordinates. */
+function casLogo(B,cx,cy,cz,w,o){o=o||{};const h=w/2,t=o.flat?Math.PI/2:(o.tilt||0),ct=Math.cos(t),st=Math.sin(t),k=o.k||1,c=[k,k,k];
+ const P=(u,v)=>[cx+u,cy+v*ct,cz-v*st],n=o.em?[0,0,0]:[0,st,ct];
+ const C=CAS_LOGO_C;for(let j=0;j<3;j++)for(let i=0;i<C;i++){const u0=-w/2+i*w/C,u1=u0+w/C,v1=h/2-j*h/3,v0=v1-h/3;B.quad([P(u0,v0),P(u1,v0),P(u1,v1),P(u0,v1)],n[0],n[1],n[2],TUV[CAS_LOGO_T+j*C+i],c);}}
+/* anything drawn by fn (in world coordinates) leaned back by tilt about the horizontal line (y0,z0): signs that read from above */
+function casTilt(B,y0,z0,tilt,fn){const src=Batch.cpu(4096);src.round=0;fn(src);const n=src.n;if(!n)return;B.ensure(n);const S=src.f,D=B.f,V=VSTRIDE,o0=B.n*V,c=Math.cos(tilt),s=Math.sin(tilt);
+ D.set(S.subarray(0,n*V),o0);for(let i=0;i<n;i++){const o=o0+i*V,py=D[o+1]-y0,pz=D[o+2]-z0,ny=D[o+4],nz=D[o+5];D[o+1]=y0+c*py+s*pz;D[o+2]=z0-s*py+c*pz;D[o+4]=c*ny+s*nz;D[o+5]=-s*ny+c*nz;}
+ if(src.bl)B.bl=true;B.n+=n;}
+/* a hanging sign leaned back toward the camera, so the lettering reads instead of foreshortening to a line */
+function casSign(B,cx,y,z,lines,col,h,rim,tilt){const k=v=>NX&&v?v.map(q=>q*0.62):v;/* the new renderer's bloom washes full-strength neon into a smear */
+ casTilt(B,y,z,tilt===undefined?0.62:tilt,b=>mallSign(b,cx,y,z,lines,k(col),h,k(rim)));}
+
 /* ---------- drawing: per frame (bulbs, slot reels, the wheels, dice, the waitress's tray) ---------- */
 function casDyn(B,g){const O=1,C=g.casino;if(!C)return;const T=C.T,bl=(x,y,z,sx,sy,sz,c,em)=>B.box(TRS(x+O,y,z+O,0,sx,sy,sz),c,!!em);
  /* marquee bulbs chase round the sign */
- for(let i=0;i<26;i++){const on=((i+Math.floor(T*6))%4)<2,x=17.7+i*0.38;bl(x,2.36,27.2,0.08,0.08,0.06,on?[1.4,1.2,0.6]:[0.3,0.25,0.15],on);bl(x,3.74,27.2,0.08,0.08,0.06,on?[1.4,1.2,0.6]:[0.3,0.25,0.15],on);}
+ {const L=CAS_MARQ,h=L.w/2+0.2,c=Math.cos(L.t),sn=Math.sin(L.t),n=Math.round(L.w/0.32);for(let i=0;i<=n;i++){const x=22.5-L.w/2-0.1+i*(L.w+0.2)/n;for(const v of [-h/2,h/2]){const on=((i+(v>0?0:2)+Math.floor(T*6))%4)<2;bl(x,L.y+v*c+0.04*sn,L.z-v*sn+0.08,0.08,0.08,0.06,on?[1.3,1.1,0.55]:[0.3,0.25,0.15],on);}}}
  /* slot screens and the toppers blink */
  for(const m of CAS_SLOTS){const K=CAS_SLOTKIND[m.den],f=0.6+0.4*Math.sin(T*(2+m.i%3)+m.i),s=m.side;bl(m.x+s*0.27,1.18,m.z,0.02,0.34,0.54,[0.9*f,0.9*f,1.0*f],true);
   for(let r=0;r<3;r++)bl(m.x+s*0.285,1.18,m.z-0.17+r*0.17,0.01,0.12,0.1,CAS_SYMC[(m.i*3+r+Math.floor(T*(CAS_SLOT_BUSY.has(m.i)?3:0.3)))%CAS_SYMC.length],true);
@@ -364,7 +473,7 @@ function casEnsure(){if(document.getElementById('sCasino'))return;
  const cv=document.getElementById('csCv');cv.addEventListener('pointerdown',e=>{e.preventDefault();const r=cv.getBoundingClientRect();casTap((e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height);});
  window.addEventListener('keydown',e=>{if(state!=='casino')return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;casKey(e.code);},true);}
 function casOpen(game,tb){if(!G)return;casEnsure();casProg();
- Object.assign(CS,{on:true,game,tb,msg:'',busy:0,q:[],pad:{},flash:null,cur:0,bets:{},last:null,dealt:new Map(),tick:null});const ch=casChipSet(tb);CS.chips=ch;CS.chip=ch[0];
+ const dl=tb&&tb.id&&G.casino&&G.casino.dealers[tb.id];Object.assign(CS,{dname:dl&&dl.who?dl.who:(game==='slot'?'LA PERLA':game==='club'?(tb.who==='cage'?'IGNACIO':'DOÑA PILAR'):'DEALER'),on:true,game,tb,msg:'',busy:0,q:[],pad:{},flash:null,cur:0,bets:{},last:null,dealt:new Map(),tick:null});const ch=casChipSet(tb);CS.chips=ch;CS.chip=ch[0];
  CAS_G[game].init();state='casino';show('sCasino');sfx('pick');casDealerSay('hi');casUI();cancelAnimationFrame(CS.raf);CS.raf=requestAnimationFrame(casLoop);}
 function casClose(){if(state!=='casino')return;const G0=CAS_G[CS.game];if(G0&&G0.finish)G0.finish();cancelAnimationFrame(CS.raf);CS.on=false;state='play';show(null);sfx('blip');
  const g=G;if(g&&g.seatP)seatUp(g);if(g&&CS.tb&&CS.tb.id){const d=g.casino&&g.casino.dealers[CS.tb.id];if(d)popup(d.x,d.z-0.3,pick(['"COME BACK SOON."','"GOOD LUCK OUT THERE."','"THANK YOU, SIR."']),'#ffe9a8');}saveProg();}
@@ -399,7 +508,7 @@ function casLoop(now){if(state!=='casino')return;while(CS.q.length&&now>=CS.q[0]
  casDraw(now);CS.raf=requestAnimationFrame(casLoop);}
 function casDraw(now){const cv=document.getElementById('csCv');if(!cv)return;const x=cv.getContext('2d'),W=cv.width,H=cv.height;
  CAS_G[CS.game].draw(x,W,H,now);
- if(CS.say){const at=CAS_G[CS.game].sayAt;x.font='bold 18px Georgia,serif';x.textAlign='center';const tw=x.measureText('DEALER: '+CS.say).width+24,sx=at?at[0]:22+tw/2,sy=at?at[1]:H-26;x.fillStyle='rgba(0,0,0,.6)';casRR(x,sx-tw/2,sy-20,tw,28,8);x.fill();x.fillStyle='#ffe9a8';x.fillText('DEALER: '+CS.say,sx,sy);}
+ if(CS.say){const at=CAS_G[CS.game].sayAt;const dn=(CS.dname||'DEALER')+': ';x.font='bold 18px Georgia,serif';x.textAlign='center';const tw=x.measureText(dn+CS.say).width+24,sx=at?at[0]:22+tw/2,sy=at?at[1]:H-26;x.fillStyle='rgba(0,0,0,.6)';casRR(x,sx-tw/2,sy-20,tw,28,8);x.fill();x.fillStyle='#ffe9a8';x.fillText(dn+CS.say,sx,sy);}
  const F=CS.flash;if(F&&now-F.t<2600){const k=Math.min(1,(now-F.t)/200)*Math.max(0,Math.min(1,(2600-(now-F.t))/400));x.globalAlpha=k;x.fillStyle='rgba(10,4,18,.8)';x.fillRect(0,H/2-46,W,92);x.font='bold 40px monospace';x.textAlign='center';x.fillStyle=F.col||'#7dff9a';x.fillText(F.txt,W/2,H/2+14);x.globalAlpha=1;}
  const w=document.getElementById('csW'),s='$'+fmt(wallet());if(w&&w.textContent!==s)w.textContent=s;}
 function casWin(txt,col){CS.flash={txt,col:col||'#7dff9a',t:performance.now()};}
@@ -444,8 +553,10 @@ function casCardBack(){if(CAS_ART.back)return CAS_ART.back;const w=76,h=108,c=ca
  casRR(x,0.5,0.5,w-1,h-1,7);x.fillStyle='#fbfaf6';x.fill();casRR(x,4,4,w-8,h-8,5);x.fillStyle='#a01424';x.fill();x.save();x.clip();
  x.strokeStyle='rgba(255,210,150,.4)';x.lineWidth=1;for(let i=-h;i<w+h;i+=8){x.beginPath();x.moveTo(i,0);x.lineTo(i+h,h);x.moveTo(i+h,0);x.lineTo(i,h);x.stroke();}x.restore();
  x.strokeStyle='#d8b060';x.lineWidth=1.5;casRR(x,8,8,w-16,h-16,4);x.stroke();
- x.fillStyle='#1a0a14';x.beginPath();x.arc(w/2,h/2,15,0,TAU);x.fill();const pg=x.createRadialGradient(w/2-4,h/2-4,1,w/2,h/2,11);pg.addColorStop(0,'#fff');pg.addColorStop(0.7,'#e8dcf0');pg.addColorStop(1,'#9a8ab0');x.fillStyle=pg;x.beginPath();x.arc(w/2,h/2,11,0,TAU);x.fill();
+ x.fillStyle='rgba(20,8,20,.75)';casRR(x,7,h/2-19,w-14,38,6);x.fill();x.drawImage(casLogoImg(true),9,h/2-16,w-18,(w-18)/2);
  return CAS_ART.back=c;}
+/* the logo (renderer.js laPerlaLogo), painted once: on its midnight plaque, or clear:true on whatever is behind */
+function casLogoImg(clear){const k='logo'+(clear?1:0);if(CAS_ART[k])return CAS_ART[k];const c=casCanvas(480,240);laPerlaLogo(c.getContext('2d'),480,240,clear);return CAS_ART[k]=c;}
 function casCardFace(c){const k='card'+c.r+c.su;if(CAS_ART[k])return CAS_ART[k];const w=76,h=108,cv=casCanvas(w,h),x=cv.getContext('2d'),red=c.su==='♥'||c.su==='♦',ink=red?'#c8101e':'#16161a';
  casRR(x,0.5,0.5,w-1,h-1,7);const fg=x.createLinearGradient(0,0,w,h);fg.addColorStop(0,'#ffffff');fg.addColorStop(1,'#ece7da');x.fillStyle=fg;x.fill();x.strokeStyle='#b0a898';x.lineWidth=1;x.stroke();
  x.fillStyle=ink;x.textAlign='center';const idx=()=>{x.font='bold '+(c.r==='10'?15:18)+'px Georgia,serif';x.fillText(c.r,11,19);x.font='14px serif';x.fillText(c.su,11,34);};
@@ -471,9 +582,10 @@ const CAS_PSAY={win:['Ha! Pay me!','Yes! YES!','Told you, baby.','Lucky shirt!',
  bj:['BLACKJACK, BABY!','Twenty-one! Read it and weep!'],bust:['Dammit.','Too many. Too many!','Why did I hit that?'],hi:['Evening.','Pull up a chair, pal.','You feeling lucky?','Watch this one, kid.'],seven:['Seven out... ugh.','Who brought the seven?!'],point:['Point! Point!','That\'s how you shoot!']};
 function casPeople(tb){const C=G&&G.casino,L=(C&&C.seated&&C.seated[tb.id])||[];let h=0;for(const ch of String(tb.id))h=(h*31+ch.charCodeAt(0))%997;
  return L.map(({k,n})=>{const lk=(n&&n.look)||{},fem=!!lk.fem,N=CAS_NM[fem?'f':'m'];
-  return {k,n,fem,name:N[(h+k*5)%N.length],col:casRGB(lk.jacket),shirt:casRGB(lk.shirt),skin:casRGB(lk.skin||[0.85,0.65,0.5]),hair:casRGB(lk.hair||[0.1,0.08,0.06]),chip:CAS_PCOL[(h+k)%CAS_PCOL.length],
+  const cc=n&&n.cast&&CAS_CAST[n.cast];
+  return {k,n,fem,name:cc?cc.nick:N[(h+k*5)%N.length],cs:cc&&cc.say,hat:lk.hat?casRGB(lk.hatC||[0.1,0.1,0.12]):null,col:casRGB(lk.jacket),shirt:casRGB(lk.shirt),skin:casRGB(lk.skin||[0.85,0.65,0.5]),hair:casRGB(lk.hair||[0.1,0.08,0.06]),chip:CAS_PCOL[(h+k)%CAS_PCOL.length],
    hand:[],bet:0,bets:{},res:'',net:0,mood:0,moodT:0,say:'',sayT:0};});}
-function casSay(P,k){P.say=pick(CAS_PSAY[k]);P.sayT=performance.now();if(k==='win'||k==='bj'||k==='point'){P.mood=1;P.moodT=P.sayT;}else if(k!=='hi'){P.mood=-1;P.moodT=P.sayT;}}
+function casSay(P,k){const own=P.cs&&P.cs[k];P.say=pick(own&&Math.random()<0.75?own:CAS_PSAY[k]);P.sayT=performance.now();if(k==='win'||k==='bj'||k==='point'){P.mood=1;P.moodT=P.sayT;}else if(k!=='hi'){P.mood=-1;P.moodT=P.sayT;}}
 /* someone at the rail, seen from behind: shoulders, the back of the head, both hands on the cushion; hops when they win, slumps when they lose */
 function casPersonDraw(x,P,cx,cy,s,now){const dt=now-P.moodT,hop=P.mood>0&&dt<1600?-Math.abs(Math.sin(dt/95))*7*(1-dt/1600):0,slump=P.mood<0&&dt<1800?5*(1-dt/1800):0;cy+=Math.sin(now/650+P.k*1.7)*1.2+hop+slump;
  x.fillStyle='rgba(0,0,0,.35)';x.beginPath();x.ellipse(cx,cy+4*s,50*s,28*s,0,0,TAU);x.fill();
@@ -483,6 +595,7 @@ function casPersonDraw(x,P,cx,cy,s,now){const dt=now-P.moodT,hop=P.mood>0&&dt<16
  x.fillStyle=P.shirt;x.beginPath();x.moveTo(cx-8*s,cy-12*s);x.lineTo(cx+8*s,cy-12*s);x.lineTo(cx,cy+2*s);x.closePath();x.fill();
  x.fillStyle=P.skin;x.beginPath();x.arc(cx,cy-7*s,16*s,0,TAU);x.fill();x.fillStyle=P.hair;x.beginPath();x.arc(cx,cy-9*s,P.fem?19*s:16*s,0,TAU);x.fill();
  if(P.fem){x.beginPath();x.ellipse(cx,cy+9*s,16*s,15*s,0,0,TAU);x.fill();}
+ if(P.hat){x.fillStyle=P.hat;x.beginPath();x.ellipse(cx,cy-9*s,24*s,9*s,0,0,TAU);x.fill();x.beginPath();x.ellipse(cx,cy-15*s,14*s,10*s,0,0,TAU);x.fill();x.fillStyle='rgba(0,0,0,.35)';x.fillRect(cx-14*s,cy-13*s,28*s,3*s);}
  /* the name on a little brass plate on the rail, and what they just said */
  x.font='bold '+(11*s+2|0)+'px monospace';x.textAlign='center';const tw=x.measureText(P.name).width+12,py=cy-58*s;x.fillStyle='rgba(10,6,4,.7)';casRR(x,cx-tw/2,py-12*s,tw,16*s+2,5);x.fill();x.fillStyle=P.chip;x.fillText(P.name,cx,py+1);
  if(P.say&&now-P.sayT<2600){x.globalAlpha=Math.min(1,(2600-(now-P.sayT))/300);x.font='bold 14px monospace';const sw=x.measureText(P.say).width+16,bx=Math.max(30+sw/2,Math.min(930-sw/2,cx)),by=py-38*s-(P.k%2)*28;
@@ -812,7 +925,7 @@ function casClubDraw(x,W,H,now){const c=casProg(),t=casTier(c),T=CAS_TIERS[t],nx
  const gr=x.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#1a0620');gr.addColorStop(1,'#08202a');x.fillStyle=gr;x.fillRect(0,0,W,H);
  /* the card */
  x.save();x.translate(70,70);const cg=x.createLinearGradient(0,0,380,240);cg.addColorStop(0,t===3?'#2a1030':t===2?'#c8a040':t===1?'#c8c8d4':'#4a3a6a');cg.addColorStop(1,t===3?'#ff9ec7':t===2?'#fff0a8':t===1?'#ffffff':'#8a7ab0');
- x.fillStyle=cg;x.beginPath();x.roundRect?x.roundRect(0,0,400,250,18):x.rect(0,0,400,250);x.fill();x.fillStyle='rgba(0,0,0,.65)';x.font='bold 30px Georgia,serif';x.textAlign='left';x.fillText('La Perla',24,52);x.font='bold 15px monospace';x.fillText('PEARL CLUB · '+T.k,24,80);
+ x.fillStyle=cg;x.beginPath();x.roundRect?x.roundRect(0,0,400,250,18):x.rect(0,0,400,250);x.fill();x.drawImage(casLogoImg(false),18,14,180,90);x.fillStyle='rgba(0,0,0,.65)';x.textAlign='left';x.font='bold 15px monospace';x.fillText('PEARL CLUB · '+T.k,24,128);
  casSymDraw(x,'pearl',340,60,46);x.font='bold 22px monospace';x.fillText(CHARS[selIdx].name,24,200);x.font='14px monospace';x.fillText('MEMBER SINCE 1986 · CARD Nº '+(100000+selIdx*7919+333).toString().slice(0,6),24,228);x.restore();
  /* numbers */
  x.textAlign='left';x.fillStyle='#ffe9a8';x.font='bold 22px monospace';const L=[['TOTAL WAGERED','$'+fmt(c.wag)],['NET WIN / LOSS',(c.net>=0?'+$':'-$')+fmt(Math.abs(c.net))],['BIGGEST WIN','$'+fmt(c.best)],['BETS SETTLED',fmt(c.n)],['VISITS',fmt(c.vis)]];
