@@ -130,6 +130,39 @@ let seed=1337;const srand=()=>{seed=(seed*16807)%2147483647;return seed/21474836
 /* 1024² atlas, 16×16 cells of 64px. Quadrant-major ids: legacy ids 0–63 are drawn on a 512² canvas exactly as before
    (Skia AA differs on larger canvases) and blitted 1:1 to the top-left quadrant; the other quadrants start as mirror
    copies so mip filtering at x/y=512 matches the old CLAMP_TO_EDGE. Tiles ≥64 are drawn afterwards (srand order). */
+/* CASINO LA PERLA's logo on a 2:1 plaque: an art-deco scallop shell in gold with the pearl at its hinge, "La Perla" in pink
+   neon script across it, CASINO and MIAMI BEACH either side. Plain canvas 2D, so the casino's game screens (casino.js) can
+   print it on the felt, the card backs and the club card; the atlas cuts it into cells CAS_LOGO_T.. for the signs. */
+const CAS_LOGO_T=184,CAS_LOGO_C=5;/* 5x3 cells, ids 184-198 (the free run after BLEND's 107-171 and the street set 176-182) */
+function laPerlaLogo(x,W,H,clear){const u=H/100,cx=W/2,cy=H*0.56;x.save();
+ if(!clear){/* the plaque: midnight lacquer, a double gold rule, little bulbs round the edge */
+  const rr=(X,Y,w,h,r)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath();};
+  const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#1a1238');bg.addColorStop(1,'#07051a');x.fillStyle=bg;rr(1*u,1*u,W-2*u,H-2*u,10*u);x.fill();
+  x.strokeStyle='#d8b060';x.lineWidth=2.2*u;rr(3*u,3*u,W-6*u,H-6*u,8*u);x.stroke();x.lineWidth=0.8*u;rr(6.5*u,6.5*u,W-13*u,H-13*u,6*u);x.stroke();
+  x.fillStyle='#fff2c8';const n=Math.round(W/(7*u));for(let i=0;i<=n;i++){const px=8*u+(W-16*u)*i/n;for(const py of [3*u,H-3*u]){x.beginPath();x.arc(px,py,0.9*u,0,Math.PI*2);x.fill();}}}
+ /* the sunburst behind the shell */
+ x.globalAlpha=0.5;for(let i=0;i<17;i++){const a=Math.PI+i*Math.PI/16;x.strokeStyle=i%2?'#8a5aa8':'#d8b060';x.lineWidth=0.7*u;x.beginPath();x.moveTo(cx+Math.cos(a)*44*u,cy+Math.sin(a)*44*u);x.lineTo(cx+Math.cos(a)*Math.min(56*u,(cy-9*u)/Math.max(0.2,-Math.sin(a))),cy+Math.sin(a)*Math.min(56*u,(cy-9*u)/Math.max(0.2,-Math.sin(a))));x.stroke();}x.globalAlpha=1;
+ /* the scallop shell: eleven ribs fanning up from the hinge, alternately bright and deep gold, a scalloped rim */
+ const R=40*u,N=11;for(let i=0;i<N;i++){const a0=Math.PI+i*Math.PI/N,a1=a0+Math.PI/N,am=(a0+a1)/2;
+  const g=x.createLinearGradient(cx,cy,cx+Math.cos(am)*R,cy+Math.sin(am)*R);g.addColorStop(0,i%2?'#a8742a':'#f6d68a');g.addColorStop(1,i%2?'#6e4614':'#d8a648');
+  x.fillStyle=g;x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(a0)*R,cy+Math.sin(a0)*R);x.quadraticCurveTo(cx+Math.cos(am)*R*1.13,cy+Math.sin(am)*R*1.13,cx+Math.cos(a1)*R,cy+Math.sin(a1)*R);x.closePath();x.fill();
+  x.strokeStyle='rgba(60,30,6,.55)';x.lineWidth=0.6*u;x.stroke();}
+ /* the hinge, and the pearl sitting in it */
+ x.fillStyle='#c8963c';x.beginPath();x.moveTo(cx-12*u,cy);x.lineTo(cx+12*u,cy);x.lineTo(cx+6*u,cy+6*u);x.lineTo(cx-6*u,cy+6*u);x.closePath();x.fill();
+ const gl=x.createRadialGradient(cx,cy-6*u,1,cx,cy-6*u,22*u);gl.addColorStop(0,'rgba(255,240,250,.85)');gl.addColorStop(1,'rgba(255,200,240,0)');x.fillStyle=gl;x.beginPath();x.arc(cx,cy-6*u,22*u,0,Math.PI*2);x.fill();
+ const pg=x.createRadialGradient(cx-4*u,cy-10*u,1*u,cx,cy-6*u,12*u);pg.addColorStop(0,'#ffffff');pg.addColorStop(0.55,'#f2e6f2');pg.addColorStop(1,'#b8a2c4');x.fillStyle=pg;x.beginPath();x.arc(cx,cy-6*u,11*u,0,Math.PI*2);x.fill();
+ x.fillStyle='rgba(255,255,255,.95)';x.beginPath();x.ellipse(cx-4*u,cy-10.5*u,3.4*u,2.2*u,-0.5,0,Math.PI*2);x.fill();
+ /* CASINO and MIAMI BEACH either side, spaced gold capitals on a rule */
+ x.textAlign='center';x.textBaseline='middle';x.fillStyle='#e8c070';x.font='bold '+(8.5*u)+'px Georgia,"Times New Roman",serif';
+ const sp=(t,px,py)=>{const L=[...t],w=L.reduce((a,c)=>a+x.measureText(c).width+1.4*u,-1.4*u);let q=px-w/2;for(const c of L){const cw=x.measureText(c).width;x.fillText(c,q+cw/2,py);q+=cw+1.4*u;}};
+ const side=W/2-R-8*u,lx=(W/2-R)/2+2*u,rx=W-lx;if(side>30*u){sp('CASINO',lx,cy-14*u);sp('MIAMI',rx,cy-20*u);sp('BEACH',rx,cy-8*u);x.fillRect(lx-side*0.36,cy-3*u,side*0.72,0.8*u);x.fillRect(rx-side*0.36,cy+2*u,side*0.72,0.8*u);
+  x.font='bold '+(5.5*u)+'px Georgia,serif';x.fillStyle='#c9a2e8';x.fillText('· EST. 1961 ·',lx,cy+4.5*u);x.fillText('· COLLINS AVE ·',rx,cy+9.5*u);}
+ /* "La Perla" in neon script: a pink glow, a hot pink tube, a white-hot core, a fine gold outline */
+ const ty=H*0.8,fs=Math.min(30*u,W*0.15);x.font='italic bold '+fs+'px Georgia,"Times New Roman",serif';
+ x.lineJoin='round';x.strokeStyle='rgba(30,6,24,.9)';x.lineWidth=5*u;x.strokeText('La Perla',cx,ty);
+ x.shadowColor='rgba(255,80,170,.95)';x.shadowBlur=9*u;x.fillStyle='#ff4fa8';x.fillText('La Perla',cx,ty);x.shadowBlur=0;
+ x.strokeStyle='#ffd88a';x.lineWidth=0.9*u;x.strokeText('La Perla',cx,ty);x.fillStyle='rgba(255,200,230,.5)';x.font='italic bold '+(fs*0.97)+'px Georgia,"Times New Roman",serif';x.fillText('La Perla',cx,ty-0.8*u);
+ x.restore();}
 const ATILES=new Set();
 function makeAtlas(){
  const c=document.createElement('canvas');c.width=c.height=512;let cv=c,x=c.getContext('2d'),LD0=null;ATILES.clear();
@@ -490,14 +523,19 @@ function makeAtlas(){
   /* Casino La Perla's carpets (casino.js), their own random stream: 254 the main floor's burgundy with gold diamonds, teal
      sparks and pink swirls; 255 the Salon Prive's midnight blue with a gold lattice and pearl dots */
   {let s8=8101;const q=()=>(s8=(s8*16807)%2147483647)/2147483647,dots8=(x,n,cols)=>{for(let i=0;i<n;i++)R(x,cols[i%cols.length],q()*32,q()*32,1,1);};
-   tile(254,x=>{R(x,'#6a0c1e',0,0,32,32);dots8(x,260,['#5a0a18','#7a1224','#62101c']);
-    x.strokeStyle='#d8a838';x.lineWidth=1.2;for(const [cx,cy] of [[16,16],[0,0],[32,0],[0,32],[32,32]]){x.beginPath();x.moveTo(cx,cy-7);x.lineTo(cx+7,cy);x.lineTo(cx,cy+7);x.lineTo(cx-7,cy);x.closePath();x.stroke();}
-    x.fillStyle='#e0b040';for(const [cx,cy] of [[16,16],[0,0],[32,0],[0,32],[32,32]]){x.beginPath();x.arc(cx,cy,1.6,0,TAU);x.fill();}
-    x.strokeStyle='rgba(255,110,170,.75)';x.lineWidth=1;for(const [cx,cy,a] of [[16,0,0],[0,16,1.57],[32,16,-1.57],[16,32,3.14]]){x.beginPath();x.arc(cx,cy,5,a,a+2.4);x.stroke();}
-    x.fillStyle='#2ac8c8';for(const [cx,cy] of [[8,8],[24,8],[8,24],[24,24]]){x.fillRect(cx-0.6,cy-2,1.2,4);x.fillRect(cx-2,cy-0.6,4,1.2);}});
+   tile(254,x=>{R(x,'#560a19',0,0,32,32);dots8(x,240,['#4c0816','#62101e','#5a0c1a']);
+    /* a quieter damask: a thin gold lattice, a gold quatrefoil with a pearl at each crossing, a soft rose medallion between */
+    x.strokeStyle='rgba(206,160,64,.62)';x.lineWidth=0.8;for(const [cx,cy] of [[16,16],[0,0],[32,0],[0,32],[32,32]]){x.beginPath();x.moveTo(cx,cy-8);x.lineTo(cx+8,cy);x.lineTo(cx,cy+8);x.lineTo(cx-8,cy);x.closePath();x.stroke();}
+    x.fillStyle='rgba(214,170,70,.85)';for(const [cx,cy] of [[16,16],[0,0],[32,0],[0,32],[32,32]])for(let k=0;k<4;k++){const a=k*Math.PI/2;x.beginPath();x.arc(cx+Math.cos(a)*2.2,cy+Math.sin(a)*2.2,1.3,0,TAU);x.fill();}
+    x.fillStyle='#efe6f0';for(const [cx,cy] of [[16,16],[0,0],[32,0],[0,32],[32,32]]){x.beginPath();x.arc(cx,cy,0.9,0,TAU);x.fill();}
+    x.strokeStyle='rgba(150,30,60,.9)';x.lineWidth=1.1;for(const [cx,cy] of [[16,0],[0,16],[32,16],[16,32]]){x.beginPath();x.arc(cx,cy,4,0,TAU);x.stroke();}
+    x.fillStyle='rgba(120,16,40,.9)';for(const [cx,cy] of [[16,0],[0,16],[32,16],[16,32]]){x.beginPath();x.arc(cx,cy,2,0,TAU);x.fill();}});
    tile(255,x=>{R(x,'#101a44',0,0,32,32);dots8(x,220,['#0c1438','#16225a','#121c4a']);
     x.strokeStyle='rgba(216,176,96,.85)';x.lineWidth=0.9;for(const o of [0,16]){x.beginPath();x.moveTo(o,0);x.lineTo(o+16,16);x.lineTo(o,32);x.stroke();x.beginPath();x.moveTo(o+16,0);x.lineTo(o,16);x.lineTo(o+16,32);x.stroke();}
     x.fillStyle='#f2ecf8';for(const [cx,cy] of [[0,16],[16,0],[16,32],[32,16],[8,8],[24,24],[8,24],[24,8]]){x.beginPath();x.arc(cx,cy,cx%16?0.9:1.6,0,TAU);x.fill();}});}
+  /* La Perla's logo (casino.js): painted once at 720x360 by laPerlaLogo and cut into a block of cells, ids 184-198 (CAS_LOGO_T), 5 across and 3 down */
+  {const L=document.createElement('canvas');L.width=720;L.height=360;laPerlaLogo(L.getContext('2d'),720,360);
+   for(let j=0;j<3;j++)for(let i=0;i<CAS_LOGO_C;i++)tile(CAS_LOGO_T+j*CAS_LOGO_C+i,x=>{x.imageSmoothingQuality='high';x.drawImage(L,i*720/CAS_LOGO_C,j*120,720/CAS_LOGO_C,120,0,0,32,32);});}
   /* lamp-lit window variants, picked per storey by surfPick */
   for(const [t,v] of [[172,213],[173,214],[174,215],[183,216],[175,217]])TVAR[t]=[v];}
  for(const t of ATILES)if(!legacy.has(t)){gutter(t);const [cx,cy]=TCELL(t),n=ax.getImageData(cx*64,cy*64,64,64).data;for(let j=0;j<64;j++)d.set(n.subarray(j*256,j*256+256),((cy*64+j)*ATLAS+cx*64)*4);}

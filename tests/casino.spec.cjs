@@ -119,3 +119,36 @@ test('casino: regulars play beside you and every table draws', async ({ openGame
     roNpc: true, ro: 175, crNpc: true, tick: true
   });
 });
+
+test('casino: the La Perla logo, named staff and regulars with their own lines', async ({ openGame }) => {
+  const page = await openGame();
+  expect(await page.evaluate(setup => {
+    eval('(' + setup + ')')();
+    const fade = fadeTo, out = {};
+    try {
+      fadeTo = f => { f(); return true; };
+      loadHub('casino'); const g = G; if (g.seq) seqSkip();
+      // the logo is cut into its own atlas cells, and the hub draws it (marquee, floors, stage)
+      out.atlas = [...Array(15).keys()].every(i => ATILES.has(CAS_LOGO_T + i));
+      const B = Batch.cpu(4096); casLogo(B, 0, 1, 0, 4, { tilt: 0.5, em: 1 }); out.logoQuads = B.n;
+      // every cast member is on the floor once, with a name, a look of their own and lines
+      const ids = Object.keys(CAS_CAST), on = id => g.npcs.filter(n => n.cast === id);
+      out.cast = ids.every(id => on(id).length === 1 && on(id)[0].who === CAS_CAST[id].who && NPC_CHAT['cc_' + id].length >= 3);
+      out.staff = ['ignacio', 'sal', 'tiny', 'augusto', 'mike', 'ramon', 'cookie', 'marisol'].every(id => on(id).length === 1);
+      out.dealers = Object.values(g.casino.dealers).every(d => !!d.who);
+      // walk up to Big Tex: the button names him and his story comes out a phrase at a time
+      const tex = on('tex')[0]; g.player.x = tex.x; g.player.z = tex.z + 0.3; g.chatT = 0;
+      const t = hubTargets(g).find(q => q.lbl === 'TALK TO ' + CAS_CAST.tex.who); out.talk = !!t;
+      g.popups = []; t.fn(); out.said = g.popups.length === 1 && g.popups[0].txt.length <= 52;
+      out.chunks = casChunks(CAS_CAST.tex.lines[0]).every(s => s.length <= 52);
+      // at the table the regulars wear their nicknames, and the dealer has a name badge
+      casSit(CAS_TABLES[0]); out.nick = CAS_BJ.ppl.some(P => P.name === 'LUCKY'); out.dealer = CS.dname; casClose();
+      casSit(CAS_TABLES[3]); out.ro = CAS_RO.ppl.map(P => P.name).sort().join(); casClose();
+      for (let i = 0; i < 120; i++) updateHub(1 / 30);
+      return out;
+    } finally { fadeTo = fade; }
+  }, setup.toString())).toEqual({
+    atlas: true, logoQuads: 90, cast: true, staff: true, dealers: true, talk: true, said: true, chunks: true,
+    nick: true, dealer: 'MILO', ro: 'GINA,RICO'
+  });
+});
