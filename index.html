@@ -107,7 +107,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
 #bRestart{left:50%;top:6px;margin-left:8px;width:42px;height:38px;border-radius:8px}
 #slapUI{position:fixed;inset:0;z-index:3;pointer-events:none;display:none}
 /* touch in a hub (homes, club, mall, the drive): a USE button that names what is in reach, and a pause button */
-#hubUI{position:fixed;inset:0;z-index:3;pointer-events:none;display:none}#bUse{right:18px;bottom:22%;width:118px;height:56px;border-radius:12px;font-size:8px;background:rgba(255,211,107,.42);box-shadow:0 0 12px rgba(255,211,107,.6);display:none}#bHubPause{left:50%;top:6px;margin-left:-21px;width:42px;height:38px;border-radius:8px}#bSlap{right:18px;bottom:calc(50% - 10px);background:rgba(255,90,170,.5);font-size:10px}
+#hubUI{position:fixed;inset:0;z-index:3;pointer-events:none;display:none}#bRadio{right:18px;top:64px;width:96px;height:44px;border-radius:12px;font-size:8px;background:rgba(45,226,230,.35);box-shadow:0 0 12px rgba(45,226,230,.5);display:none}#bUse{right:18px;bottom:22%;width:118px;height:56px;border-radius:12px;font-size:8px;background:rgba(255,211,107,.42);box-shadow:0 0 12px rgba(255,211,107,.6);display:none}#bHubPause{left:50%;top:6px;margin-left:-21px;width:42px;height:38px;border-radius:8px}#bSlap{right:18px;bottom:calc(50% - 10px);background:rgba(255,90,170,.5);font-size:10px}
 #mercyUI{position:fixed;left:0;right:0;bottom:22%;z-index:4;display:none;justify-content:center;gap:28px;pointer-events:none}
 #mercyUI .tb{position:static;width:150px;height:64px;border-radius:12px;font-size:11px}
 #bSpare{background:rgba(60,200,110,.55)}#bFinish{background:rgba(230,40,70,.6)}
@@ -207,7 +207,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
 <body>
 <canvas id="gl"></canvas><canvas id="hud"></canvas>
 <div id="banner"></div><div id="cine"><div class="lb t"></div><div class="lb b"></div><div id="cineT"><div class="c1"></div><div class="c2"></div></div><div class="skp">TAP TO SKIP</div></div><div id="fade"></div><button class="btn sm" id="bSkip">SKIP TO McWEY<span class="kbhint"> (TAB)</span><span class="padhint"> (Y)</span></button>
-<div id="slapUI"><div class="tb" id="bSlap">SLAP</div></div><div id="hubUI"><div class="tb" id="bUse">USE</div><div class="tb" id="bHubPause">II</div></div><div id="mercyUI"><div class="tb" id="bSpare">SPARE HIM</div><div class="tb" id="bFinish">FINISH HIM</div></div>
+<div id="slapUI"><div class="tb" id="bSlap">SLAP</div></div><div id="hubUI"><div class="tb" id="bUse">USE</div><div class="tb" id="bRadio">RADIO</div><div class="tb" id="bHubPause">II</div></div><div id="mercyUI"><div class="tb" id="bSpare">SPARE HIM</div><div class="tb" id="bFinish">FINISH HIM</div></div>
 <div id="touchUI"><div class="tb" id="bGrab">GRAB</div><div class="tb" id="bReload">RELOAD</div><div class="tb" id="bSwap">SWITCH</div><div class="tb" id="bPerk">CASH</div><div class="tb" id="bCover" style="display:none">COVER</div><div class="tb" id="bPause">II</div><div class="tb" id="bRestart">&#8635;</div></div>
 <div id="sTitle" class="screen on">
   <div class="logo">NEON VICE</div><div class="logo2">OCEAN DRIVE</div>
@@ -404,6 +404,7 @@ const TRS=(x,y,z,ry,sx,sy,sz)=>A.mul(A.mul(A.T(x,y,z),A.RY(ry)),A.S(sx,sy,sz));
 <script src="heist.js"></script>
 <script src="opstory.js"></script>
 <script src="ngplus.js"></script>
+<script src="radio.js"></script>
 <script>
 'use strict';
 /* W2f dev gate (not shipped to players): ?planplay=motel|penthouse registers a plan-stage preview errand on the job list */
@@ -1059,7 +1060,7 @@ function padMenus(dt){if(!PAD.on)return;PAD.navT-=dt;const ax=PAD.gp.axes[0]||0;
   case 'shop':shopPadInput(dir,dt);break;
   case 'perk':{const cs=document.querySelectorAll('.pcard');const i=pdown(4)?0:pdown(0)?1:pdown(5)?2:-1;if(i>=0&&cs[i])choosePerk(cs[i].dataset.k);}break;
   case 'pause':if(pdown(9)||pdown(1))togglePause();else if(pdown(8))restart();else if(padWalk())walkAway();else if(pdown(3))$('bQuit').click();break;
-  case 'play':if(G&&G.cine&&(pdown(0)||pdown(2))){cineSkip();break;}if(G&&G.def.hub&&pdown(3)){hubSkip();break;}if(pdown(9))togglePause();else if(pdown(8))restart();else{if(pdown(0))pressed.grab=true;if(pdown(1)&&SET.cover&&G&&!G.def.hub)pressed.cover=true;if(pdown(1)&&G&&G.def.hub)pressed.slap=true;if(pdown(2))pressed.perk=true;if(pdown(3))pressed.swap=true;if(pdown(6))pressed.reload=true;}break;}}
+  case 'play':if(G&&G.cine&&(pdown(0)||pdown(2))){cineSkip();break;}if(G&&pdown(12)&&radioNext())break;if(G&&G.def.hub&&pdown(3)){hubSkip();break;}if(pdown(9))togglePause();else if(pdown(8))restart();else{if(pdown(0))pressed.grab=true;if(pdown(1)&&SET.cover&&G&&!G.def.hub)pressed.cover=true;if(pdown(1)&&G&&G.def.hub)pressed.slap=true;if(pdown(2))pressed.perk=true;if(pdown(3))pressed.swap=true;if(pdown(6))pressed.reload=true;}break;}}
 addEventListener('gamepadconnected',()=>{padMode=true;touchMode=false;mouse.active=false;banner('CONTROLLER CONNECTED','Left stick move · Right stick aim · RT attack · A grab · X cash');});
 
 function isSolid(cx,cz){return WORLD.cell.isSolid(G,cx,cz);}
@@ -2836,7 +2837,7 @@ function jobDirect(){takeNextJob();
 function travel(go,t1,t2){const g=G,L=g&&HUBMODE==='home'&&HOME_LIFT[g.home];
  if(L)return fadeTo(()=>enterElevator(true,{from:L.from,to:L.to,title:L.title,dur:L.from===69?4.4:2.4,then:go}));return departTo(go,t1,t2);}
 function onHubTrigger(t){if(fading)return false;if(t==='leave')return homeLeave();if(t==='lift')return liftUp();if(t==='exit'){sfx('blip');return fadeTo(()=>loadHub('drive','parked'));}if(t==='tower'){sfx('blip');return fadeTo(()=>loadHub('lobby'));}else if(t==='elevator'){sfx('ding');return fadeTo(enterElevator);}else if(t==='mcwey'){return fadeTo(talkMcWey);}return true;}
-function updateHub(dt){const g=G;g.T+=dt;g.time+=dt;if(g.np)g.np.t+=dt;carDoorTick(g.park,dt);carDoorTick(g.hcar,dt);carDoorTick(g.pcar,dt);
+function updateHub(dt){const g=G;g.T+=dt;g.time+=dt;if(g.np)g.np.t+=dt;radioTick(dt);carDoorTick(g.park,dt);carDoorTick(g.hcar,dt);carDoorTick(g.pcar,dt);
  if(g.seq){updateSeq(dt);if(G!==g)return;if(g.def.hub!=='drive')npcStep(dt);else if(g.parked)parkedStreet(dt);if(g.slots)homeTick(dt);updateFX(dt);seqCam(dt);return;}
  if(g.cine)updateCine(dt);else if(g.def.hub==='drive'&&!g.parked)updateDrive(dt);else if(g.def.hub==='cruise')cruiseTick(dt);else{if(g.range)rangePre(dt);hubInteract();updatePlayer(dt);if(g.seatP)seatHold(g);if(g.range){rangeTick(dt);updateDoors(dt);}if(g.solids&&g.player)for(const s of g.solids)boxPush(s,g.player);npcStep(dt);slapTick(dt);if(g.seatP)seatHold(g);if(g.mcDesk)officeTick(g,dt);if(g.parked)parkedStreet(dt);if(g.slots)homeTick(dt);if(g.club)clubTick(dt);if(g.casino)casTick(dt,g);}
  updateFX(dt);
@@ -3038,7 +3039,7 @@ if(!g.cine&&!g.seq){const y=2.4+Math.sin(g.T*4)*0.2;B.box(A.mul(A.mul(A.T(g.car.
   if(g.fount)drawFountainWater(B,g.fount,g.T);if(g.mcDesk)drawMcOffice(B,g,FX);if(g.tv)drawLobbyTV(B,g);if(g.lounge)drawLounge(B,g);if(g.cast)drawCast(B,g);
   if(!g.seq){const y=1.6+Math.sin(g.T*4)*0.12;B.box(A.mul(A.mul(A.T(g.car.x,y,g.car.z),A.RY(g.T*2)),A.mul(A.RX(0.785),A.S(0.22,0.22,0.22))),GOLD,true);}}
  for(const q of g.parts){if(q.bill){drawPartBill(B,q);continue;}B.box(A.mul(A.T(q.x,q.y,q.z),A.S(q.s,q.s,q.s)),q.c,q.t==='s');}hubFixEnd(g,FX);}
-function drawHubHUD(c,g,u,m){if(g.cine)return;if(g.seq){drawSeqHUD(c,g,u);return;}if(g.def.hub==='cruise'){cruiseHUD(c,g,u,m);return;}const d=g.def;c.font=PXF(7*u);txt(c,d.where,m,m,'#ffd36b','left',7*u);c.font=VTF(22*u);txt(c,g.obj||d.obj,m,m+10*u,'#fff','left',22*u);
+function drawHubHUD(c,g,u,m){if(g.cine)return;if(g.seq){drawSeqHUD(c,g,u);return;}if(g.def.hub==='cruise'){cruiseHUD(c,g,u,m);radioHUD(c,g,u);return;}const d=g.def;c.font=PXF(7*u);txt(c,d.where,m,m,'#ffd36b','left',7*u);c.font=VTF(22*u);txt(c,g.obj||d.obj,m,m+10*u,'#fff','left',22*u);
  c.font=PXF(13*u);txt(c,'$'+fmt(wallet()),vw-m,m,'#7dff9a','right',13*u);if(myProg().debt>0){c.font=VTF(15*u);txt(c,'OWED TO McWEY $'+fmt(myProg().debt),vw-m,m+38*u,'#ff8a95','right',15*u);}c.font=VTF(16*u);txt(c,CHARS[selIdx].name+' LV'+myProg().lvl,vw-m,m+20*u,'#e9c7ff','right',16*u);
  const R=Math.max(44,Math.min(vw,vh)*0.13),rcx=m+R,rcy=touchMode?m+62*u+R:vh-m-R;drawRadar(c,rcx,rcy,R);
  if(d.hub==='drive'&&!g.parked){const c2=g.pcar,mph=Math.round(Math.abs(c2.v)*9);c.font=PXF(26*u);txt(c,String(mph),vw-m,vh-m-58*u,g.turbo?'#ff5fb8':'#ffd36b','right',26*u);c.font=PXF(8*u);txt(c,'MPH',vw-m,vh-m-26*u,'#e9c7ff','right',8*u);
@@ -3079,7 +3080,8 @@ function hubTapPick(ts,cx,cy,p,ia){let go=null,gd=80,far=false;
 /* touch in a hub: USE (what is in reach, same as E / pad A) and pause; in a job the regular touch buttons have both */
 function hubTouchLabel(t){let l=String(t.lbl||'USE').split(' · ')[0].replace(/^THROW \$100 AT .*/,'TIP $100');if(l.length>22)l=l.slice(0,21)+'…';return l;}
 function hubTouchUI(){const el=$('hubUI'),g=G,on=!!(touchMode&&state==='play'&&g&&g.def&&g.def.hub&&!g.rangeOn&&!g.cine);if(el._on!==on){el._on=on;el.style.display=on?'block':'none';}if(!on)return;
- const b=$('bUse'),ia=!g.hubDone&&!g.seq&&g.player&&g.player.alive?g.ia:null,l=ia?hubTouchLabel(ia):'';if(b.dataset.l!==l){b.dataset.l=l;b.textContent=l;b.style.display=l?'flex':'none';}}
+ const b=$('bUse'),ia=!g.hubDone&&!g.seq&&g.player&&g.player.alive?g.ia:null,l=ia?hubTouchLabel(ia):'';if(b.dataset.l!==l){b.dataset.l=l;b.textContent=l;b.style.display=l?'flex':'none';}
+ {const r=$('bRadio'),rv=typeof radioCar==='function'&&radioCar(g)?'flex':'none';if(r&&r.style.display!==rv)r.style.display=rv;}}
 function hubInteract(){const g=G,p=g.player;if(!p||g.hubDone)return;const ts=hubTargets(g);let best=null,bd=1e9;
  for(const t of ts){const d=Math.hypot(t.x-p.x,t.z-p.z);if(d<t.r&&d<bd){bd=d;best=t;}}g.ia=best;let go=null;
  if(pressed.grab&&best){go=best;pressed.grab=false;}
@@ -5426,7 +5428,7 @@ const tbtn=(id,fn)=>{const el=$(id);el.addEventListener('touchstart',e=>{e.preve
 tbtn('bSpare',()=>pressed.spare=true);tbtn('bSlap',()=>pressed.slap=true);tbtn('bFinish',()=>pressed.finish=true);tbtn('bGrab',()=>pressed.grab=true);tbtn('bReload',()=>pressed.reload=true);tbtn('bSwap',()=>pressed.swap=true);tbtn('bPerk',()=>pressed.perk=true);tbtn('bCover',()=>pressed.cover=true);tbtn('bPause',()=>togglePause());tbtn('bUse',()=>pressed.grab=true);tbtn('bHubPause',()=>togglePause());tbtn('bRestart',()=>restart());
 
 /* ================= INPUT ================= */
-addEventListener('keydown',e=>{if(contextLost)return;if(state==='savecode'){if(e.code==='Escape')saveCodeBack();return;}if(state==='touchset'){if(e.code==='Escape')touchSetBack();return;}if(state==='phone'){if(e.code==='Escape'||e.code==='KeyO')closePhone();return;}if(state==='heist'){if(e.code==='Escape')closeHeist();return;}if(e.code==='KeyO'&&!e.repeat&&(state==='pause'||state==='play')&&typeof phoneOK==='function'&&phoneOK()&&!G.club?.talk){openPhone();return;}keys[e.code]=true;if(state==='play'&&G&&G.seq&&!e.repeat&&(e.code==='Enter'||e.code==='Space'||e.code==='NumpadEnter'))G.seq.tap=true;// a quick tap can come and go between two slow frames
+addEventListener('keydown',e=>{if(contextLost)return;if(state==='savecode'){if(e.code==='Escape')saveCodeBack();return;}if(state==='touchset'){if(e.code==='Escape')touchSetBack();return;}if(state==='phone'){if(e.code==='Escape'||e.code==='KeyO')closePhone();return;}if(state==='heist'){if(e.code==='Escape')closeHeist();return;}if(e.code==='KeyR'&&!e.repeat&&state==='play'&&radioCar(G)){radioNext();return;}if(e.code==='KeyO'&&!e.repeat&&(state==='pause'||state==='play')&&typeof phoneOK==='function'&&phoneOK()&&!G.club?.talk){openPhone();return;}keys[e.code]=true;if(state==='play'&&G&&G.seq&&!e.repeat&&(e.code==='Enter'||e.code==='Space'||e.code==='NumpadEnter'))G.seq.tap=true;// a quick tap can come and go between two slow frames
 if(state==='objcard'){if(!e.repeat&&['Enter','Space','Escape','NumpadEnter','KeyE'].includes(e.code)){objCardGo();e.preventDefault();}return;}if(state==='actcard'||state==='call'){if(!e.repeat&&['Enter','Space','Escape','NumpadEnter','KeyE'].includes(e.code)){state==='call'?callGo():actCardGo();e.preventDefault();}return;}if(state==='morning'&&(e.code==='Enter'||e.code==='Space')){$('bMorning').click();e.preventDefault();return;}if(state==='empire'){if(!e.repeat)empKey(e);e.preventDefault();return;}if(state==='stocks'){if(!e.repeat)stkKey(e);e.preventDefault();return;}if(state==='carmenu'||state==='shop'||state==='store'){menuKey(e);e.preventDefault();return;}if((e.code==='Space'||e.code==='Enter')&&state==='play'&&G&&G.cine){cineSkip();e.preventDefault();return;}if(e.code==='Tab'&&state==='play'&&G&&G.def.hub){hubSkip();e.preventDefault();return;}if((e.code==='Enter'||e.code==='Space')&&state==='elev'){skipElev();e.preventDefault();return;}if(state==='perk'&&/^Digit[123]$/.test(e.code)){const cs=document.querySelectorAll('.pcard');const b=cs[+e.code.slice(5)-1];if(b)choosePerk(b.dataset.k);return;}if(padMode&&/^(Key[WASD]|Arrow)/.test(e.code))padMode=false;{const inJob=state==='play'&&G&&!G.def.hub;if(e.code==='KeyR'){if(inJob){if(!e.repeat)pressed.reload=true;}else pressed.restart=true;}if(e.code==='Backspace'&&G&&!G.def.hub&&(inJob||state==='dead'||state==='results')){pressed.restart=true;e.preventDefault();}if(e.code==='Tab'&&inJob){pressed.swap=true;e.preventDefault();}const dg=inJob&&/^(?:Digit|Numpad)([123])$/.exec(e.code);if(dg)pressed.slot=+dg[1];}if(e.code==='KeyE')pressed.grab=true;if(e.code==='KeyF')pressed.slap=true;if(e.code==='Space'&&SET.cover&&state==='play'&&G&&!G.def.hub){if(!e.repeat)pressed.cover=true;}else if(e.code==='Space'||e.code==='KeyQ')pressed.perk=true;if(e.code==='Escape'||e.code==='KeyP')pressed.pause=true;if(SETMENU&&e.code==='Escape')$('bSetBack').click();if(e.code==='KeyM')toggleMute();
  if((e.code==='Enter'||e.code==='Space')&&state==='title'){$('bStart').click();e.preventDefault();return;}
  if((e.code==='Enter'||e.code==='Space')&&state==='brief'){chatTap();e.preventDefault();return;}
