@@ -1661,16 +1661,17 @@ const BRIBE=1000;
 function applyRoutes(g,i){g.route=null;if(!g.player||g.stageManaged||(typeof MISSION==='string'&&!missionIsCampaign(MISSION)))return;const id=CHARS[selIdx].id,W=g.W,H=g.H,p=g.player;
  const open=(x,z)=>x>=0&&z>=0&&x<W&&z<H&&!g.solid[z*W+x];
  if(id==='consigliere'){const bfs=(sx,sz)=>{const d=new Int16Array(W*H).fill(-1),q=[sz*W+sx];d[q[0]]=0;for(let h=0;h<q.length;h++){const c=q[h],x=c%W,z=c/W|0;for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,nz=z+dz,n=nz*W+nx;if(open(nx,nz)&&d[n]<0){d[n]=d[c]+1;q.push(n);}}}return d;};
-  let best=null,bg=12;for(let z=1;z<H-1;z++)for(let x=1;x<W-1;x++){if(!g.solid[z*W+x])continue;
+  /* a tight floor (the later acts' stages) has no long detour, so the second pass takes a shorter one */
+  let best=null;for(const bg0 of [12,5]){if(best)break;let bg=bg0;for(let z=1;z<H-1;z++)for(let x=1;x<W-1;x++){if(!g.solid[z*W+x])continue;
    for(const [ax,az] of [[1,0],[0,1]]){const x0=x-ax,z0=z-az,x1=x+ax,z1=z+az;if(!open(x0,z0)||!open(x1,z1)||open(x+az,z+ax)||open(x-az,z-ax))continue;
     if(isOut(g,x0,z0)||isOut(g,x1,z1)||g.furn[z0*W+x0]||g.furn[z1*W+x1]||g.doors.some(d=>Math.hypot(d.hx-x-0.5,d.hz-z-0.5)<1.6))continue;
-    const d=bfs(x0,z0)[z1*W+x1],gain=d<0?60:d;if(gain>bg){bg=gain;best={x:x+0.5,z:z+0.5,a:{x:x0+0.5,z:z0+0.5},b:{x:x1+0.5,z:z1+0.5},ax,az};}}}
+    const d=bfs(x0,z0)[z1*W+x1],gain=d<0?60:d;if(gain>bg){bg=gain;best={x:x+0.5,z:z+0.5,a:{x:x0+0.5,z:z0+0.5},b:{x:x1+0.5,z:z1+0.5},ax,az};}}}}
   if(best)g.route={k:'vent',hatch:best};}
  else if(id==='money'){const c=g.enemies.filter(e=>e.alive&&!e.boss&&!e.kind&&!(e.weapon&&e.weapon.type==='silenced')&&Math.hypot(e.x-p.x,e.z-p.z)>8).sort((a,b)=>Math.hypot(b.x-p.x,b.z-p.z)-Math.hypot(a.x-p.x,a.z-p.z));
   if(c.length){const e=c[Math.min(1,c.length-1)];e.onTake=1;g.route={k:'bribe',e};}}
- else if(id==='don'){let best=null,bn=1;for(let z=1;z<H-1;z++)for(let x=1;x<W-1;x++){if(!open(x,z)||g.furn[z*W+x]||g.front&&z>g.front.zT)continue;const cx=x+0.5,cz=z+0.5;let n=0,near=99;
+ else if(id==='don'){let best=null;for(const [bn0,nr] of [[1,7],[0,6]]){if(best)break;let bn=bn0;for(let z=1;z<H-1;z++)for(let x=1;x<W-1;x++){if(!open(x,z)||g.furn[z*W+x]||g.front&&z>g.front.zT)continue;const cx=x+0.5,cz=z+0.5;let n=0,near=99;
    for(const e of g.enemies){if(!e.alive||e.boss)continue;const d=Math.hypot(e.x-cx,e.z-cz);near=Math.min(near,d);if(d>=6&&d<=14&&los(cx,cz,e.x,e.z))n++;}
-   if(near>=7&&n>bn){bn=n;best={x:cx,z:cz,n};}}
+   if(near>=nr&&n>bn){bn=n;best={x:cx,z:cz,n};}}}
   if(best)g.route={k:'perch',perch:best};}}
 function routeAction(p){const g=G,r=g.route;if(!r)return null;
  if(r.k==='vent'){const h=r.hatch;if(Math.hypot(p.x-h.a.x,p.z-h.a.z)<0.9||Math.hypot(p.x-h.b.x,p.z-h.b.z)<0.9)return {b:'CRAWL',h:'CRAWL THROUGH THE VENT'};}
