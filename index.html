@@ -1511,7 +1511,7 @@ function doSlam(e,dir,sl){const g=G,S=SLAMS[sl.k];if(pk('slammer')&&g.player){co
    pick so a floor always has the same ones (never the silenced-pistol guard, who carries keys). dog: fast biter that hears further and dies to any knock. nade: lobs grenades at where he last
    saw you (red ring = where it lands). shield: big, slow to turn, pistol/Uzi/buckshot spark off the front; flank him, slam him or bring a rifle.
    spot: stands still with a rifle and a visible laser; it takes him a second to lock on, then he rarely misses. Behaviour lives in ai.js. */
-const EKINDS={3:{dog:2},4:{dog:1,nade:1},5:{shield:1,dog:1},6:{nade:1,shield:1},7:{nade:1,dog:1,shield:1},8:{spot:1,dog:2,nade:1},9:{shield:2,spot:1},10:{dog:1,shield:1,spot:1,nade:1},11:{shield:1,spot:1,dog:1},12:{spot:1,shield:1},13:{dog:2,shield:1,nade:1},14:{dog:1,shield:1,spot:1},15:{nade:1,shield:1,spot:1},16:{shield:2,nade:1,spot:1}};
+const EKINDS={3:{dog:2},4:{dog:1,nade:1},5:{shield:1,dog:1},6:{nade:1,shield:1},7:{nade:1,dog:1,shield:1},8:{spot:1,dog:2,nade:1},9:{shield:2,spot:1},10:{dog:1,shield:1,spot:1,nade:1},11:{shield:1,spot:1,dog:1,nade:1},12:{spot:1,shield:1,nade:1,dog:1},13:{dog:2,shield:1,nade:1,spot:1},14:{dog:1,shield:2,spot:1,nade:1},15:{nade:2,shield:1,spot:1,dog:1},16:{shield:2,nade:1,spot:1,dog:1}};
 const KIND_INTRO={dog:'GUARD DOG!',nade:'GRENADIER! WATCH THE RED RING',shield:'RIOT SHIELD! GET BEHIND HIM',spot:'SPOTTER! BREAK HIS BEAM BEFORE IT LOCKS'};
 function setKind(e,k){e.kind=k;
  if(k==='dog'){e.weapon=null;e.body='thin';e.hp=e.maxhp=1;e.spd=1.7;e.r=0.22;e.rmul=0.6;e.pers='rush';e.state='idle';}
