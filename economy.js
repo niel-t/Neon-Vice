@@ -26,7 +26,7 @@ function econBribeHTML(p){const s=econBribeState(p),c=econBribeCost(p);
  const t=s==='used'?'METRO-DADE IS PAID FOR THIS JOB':s==='cool'?'NO HEAT ON YOU RIGHT NOW':'PAY OFF METRO-DADE $'+fmt(c)+' · ALL HEAT -'+ECON.bribeHeat;
  return `<div class="emBribe" style="border:2px solid #2de2e6;padding:6px 8px;margin:4px 0;background:linear-gradient(#10202e,#081218)"><div class="emN" style="color:#2de2e6">METRO-DADE POLICE</div><div class="emA">A captain on Flagler takes envelopes. Less heat means fewer raids on your places.</div><div class="emBtns"><button class="btn sm emGo" data-act="bribe" data-i="-1"${s==='ok'?'':' disabled'}>${t}</button></div></div>`;}
 function econBribe(){const p=myProg(),s=econBribeState(p);if(s!=='ok'){sfx('blip');return s==='poor'?'Not enough cash for the envelope.':s==='used'?'He already took one this job.':'Nobody is hot on you.';}
- const e=empSave(p),c=econBribeCost(p);p.wallet-=c;p.bribeTot=(p.bribeTot||0)+c;e.bribe=e.day;for(const g in EMP_GANGS)e.heat[g]=Math.max(0,(e.heat[g]|0)-ECON.bribeHeat);saveProg();sfx('cash');
+ const e=empSave(p),c=econBribeCost(p);p.wallet-=c;p.bribeTot=(p.bribeTot||0)+c;e.bribe=e.day;p.cops=0;for(const g in EMP_GANGS)e.heat[g]=Math.max(0,(e.heat[g]|0)-ECON.bribeHeat);saveProg();sfx('cash');
  return 'The envelope is gone. Every crew is '+ECON.bribeHeat+' heat cooler.';}
 
 /* ---- every price and income in one place, for the money table (scripts/economy.cjs) and for tuning ---- */

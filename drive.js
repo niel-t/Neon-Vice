@@ -187,7 +187,7 @@ function carVsTraffic(g,dt){const c=g.pcar;let worst=0,who=null;
  const p=g.player;if(p&&!g.parked){p.x=c.x;p.z=c.z;p.a=c.h;}return worst;}
 
 function cruiseTraffic(g,dt){trafficMove(g,dt);carVsTraffic(g,dt);}
-function cruiseTick(dt){const g=G,c=g.pcar;if(!c)return;if(g.def.boat){boatTick(dt);return;}g.cruiseT=(g.cruiseT||0)+dt;
+function cruiseTick(dt){const g=G,c=g.pcar;if(!c)return;copTick(dt);if(g.def.boat){boatTick(dt);return;}g.cruiseT=(g.cruiseT||0)+dt;
  if(g.arrived){c.vx*=Math.exp(-dt*5);c.vz*=Math.exp(-dt*5);c.x+=c.vx*dt;c.z+=c.vz*dt;c.v=Math.hypot(c.vx,c.vz);carSqueal(0);engineRev(c.v,false);return;}
  const inp=carInput(c);carStep(g,c,inp,dt);cruiseTraffic(g,dt);engineRev(c.v,g.turbo);
  if(Math.hypot(c.x-g.dest.x,c.z-g.dest.z)<2.6||Math.hypot(c.x-g.dest.sx,c.z-g.dest.sz)<2.2)cruiseArrive();}

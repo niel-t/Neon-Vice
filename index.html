@@ -412,6 +412,7 @@ const TRS=(x,y,z,ry,sx,sy,sz)=>A.mul(A.mul(A.T(x,y,z),A.RY(ry)),A.S(sx,sy,sz));
 <script src="invasion.js"></script>
 <script src="weather.js"></script>
 <script src="boats.js"></script>
+<script src="police.js"></script>
 <script>
 'use strict';
 /* W2f dev gate (not shipped to players): ?planplay=motel|penthouse registers a plan-stage preview errand on the job list */
@@ -3024,7 +3025,7 @@ Object.assign(SFX,{horn:(t,v=1)=>{tone(t,0.35,'square',392,392,0.08*v);tone(t,0.
  crash:(t)=>{noise(t,0.35,'lowpass',2600,200,0.9);pb(GB.chop,t,0.6,0.7);tone(t,0.25,'sine',80,30,0.8);}});
 function updateDrive(dt){const g=G,c=g.pcar,p=g.player;carStep(g,c,carInput(c),dt);const fx=Math.sin(c.h),fz=Math.cos(c.h);
  trafficMove(g,dt);carVsTraffic(g,dt);
- engineRev(c.v,g.turbo);}
+ engineRev(c.v,g.turbo);copTick(dt);}
 /* Fixed hub geometry: the parts of a hub's per-frame drawing that never move (Nine's shop, the club, the garage) are built once
    into g.fixB, uploaded once and drawn every frame next to dynB, instead of being rebuilt and re-uploaded every frame.
    hubFixStart returns the batch to build into when it needs (re)building, or false when it is current; hubFixEnd uploads it. */
@@ -3034,7 +3035,7 @@ function hubFixStart(g){const want=g.garage||g.club||g.mansion||g.rhome||g.mcDes
  if(FIXB_LAST&&FIXB_LAST!==g&&FIXB_LAST.fixB&&FIXB_LAST.fixB.buf){gl.deleteBuffer(FIXB_LAST.fixB.buf);FIXB_LAST.fixB.buf=null;}FIXB_LAST=g;
  if(!g.fixB||!g.fixB.buf)g.fixB=new Batch();g.fixB.reset();g.fixB.round=dynB.round;g.fixK=k;return g.fixB;}
 function hubFixEnd(g,F){if(F)F.upload(true);}
-function drawHubDyn(B,O){const g=G;if(g.def.hub==='cruise'){drawCruise(B,g);return;}const FX=g.def.hub==='drive'?undefined:hubFixStart(g);
+function drawHubDyn(B,O){const g=G;if(g.cops)drawCops(B,g);if(g.def.hub==='cruise'){drawCruise(B,g);return;}const FX=g.def.hub==='drive'?undefined:hubFixStart(g);
  if(g.def.hub==='drive'){const c=g.pcar;if(g.parked&&rideHeli())drawHeli(B,c.x,c.z,0,g.T);else{drawRide(B,c.x,c.z,1,c.h-Math.PI/2,null,c.wr||0);if(g.player&&(g.cine?!g.cine.pout:!g.parked||(g.hideP&&g.inCar===c)))drawDriver(g,c.x,c.z,c.h-Math.PI/2);}if(myProg().boat){const T0=g.tower||g.car;drawSpeedboat(B,T0.x+1,14.3+Math.sin(g.T*1.5)*0.05,0,[1,0.3,0.75]);}if((g.parked||g.cine&&g.cine.pout)&&g.player&&!g.hideP)drawChar(IBhi,g.player);if(!(g.parked&&rideHeli()))drawRideDoor(B,c.x,c.z,c.h-Math.PI/2,c.dr);for(const t of g.traffic)if(inView(t.x,0.6,t.z,2.6))drawCar(B,t.x,t.z,t.col,t.dir,t.wr||0,undefined,1);
   if(g.car){const T0=g.tower||g.car,pcx=T0.x+4.3,pcz=T0.z+0.7;carCache(B,'lambo|red',pcx,pcz,1,0,0,(K,x,z,sc,a,sp)=>drawLambo(K,x,z,sc,a,[0.82,0.04,0.08],sp));for(const sz of [-0.36,0.36])B.box(TRS(pcx,0.14,pcz+sz,0,2.3,0.035,0.05),GOLD,true);B.box(TRS(pcx,0.05,pcz,0,2.5,0.02,0.92),[0.95,0.72,0.25],true);}
   for(const n of g.npcs)drawChar(IBhi,n);
@@ -3047,7 +3048,7 @@ if(!g.cine&&!g.seq){const y=2.4+Math.sin(g.T*4)*0.2;B.box(A.mul(A.mul(A.T(g.car.
   if(g.fount)drawFountainWater(B,g.fount,g.T);if(g.mcDesk)drawMcOffice(B,g,FX);if(g.tv)drawLobbyTV(B,g);if(g.lounge)drawLounge(B,g);if(g.cast)drawCast(B,g);
   if(!g.seq){const y=1.6+Math.sin(g.T*4)*0.12;B.box(A.mul(A.mul(A.T(g.car.x,y,g.car.z),A.RY(g.T*2)),A.mul(A.RX(0.785),A.S(0.22,0.22,0.22))),GOLD,true);}}
  for(const q of g.parts){if(q.bill){drawPartBill(B,q);continue;}B.box(A.mul(A.T(q.x,q.y,q.z),A.S(q.s,q.s,q.s)),q.c,q.t==='s');}hubFixEnd(g,FX);}
-function drawHubHUD(c,g,u,m){if(g.cine)return;if(g.seq){drawSeqHUD(c,g,u);return;}if(g.def.hub==='cruise'){cruiseHUD(c,g,u,m);radioHUD(c,g,u);return;}const d=g.def;c.font=PXF(7*u);txt(c,d.where,m,m,'#ffd36b','left',7*u);c.font=VTF(22*u);txt(c,g.obj||d.obj,m,m+10*u,'#fff','left',22*u);
+function drawHubHUD(c,g,u,m){if(g.cine)return;if(g.seq){drawSeqHUD(c,g,u);return;}copHUD(c,g,u);if(g.def.hub==='cruise'){cruiseHUD(c,g,u,m);radioHUD(c,g,u);return;}const d=g.def;c.font=PXF(7*u);txt(c,d.where,m,m,'#ffd36b','left',7*u);c.font=VTF(22*u);txt(c,g.obj||d.obj,m,m+10*u,'#fff','left',22*u);
  c.font=PXF(13*u);txt(c,'$'+fmt(wallet()),vw-m,m,'#7dff9a','right',13*u);if(myProg().debt>0){c.font=VTF(15*u);txt(c,'OWED TO McWEY $'+fmt(myProg().debt),vw-m,m+38*u,'#ff8a95','right',15*u);}c.font=VTF(16*u);txt(c,CHARS[selIdx].name+' LV'+myProg().lvl,vw-m,m+20*u,'#e9c7ff','right',16*u);
  const R=Math.max(44,Math.min(vw,vh)*0.13),rcx=m+R,rcy=touchMode?m+62*u+R:vh-m-R;drawRadar(c,rcx,rcy,R);
  if(d.hub==='drive'&&!g.parked){const c2=g.pcar,mph=Math.round(Math.abs(c2.v)*9);c.font=PXF(26*u);txt(c,String(mph),vw-m,vh-m-58*u,g.turbo?'#ff5fb8':'#ffd36b','right',26*u);c.font=PXF(8*u);txt(c,'MPH',vw-m,vh-m-26*u,'#e9c7ff','right',8*u);
@@ -3109,10 +3110,10 @@ function mcRate(p){p=p||myProg();const k=mcKind(p),R=MC_RATE[k],v=p.rate&&p.rate
 function cutOf(take){const p=myProg();arm();if(p.debt>0)return Math.min(p.debt,Math.ceil(take*mcRate(p)));return levelIdx===7?0:Math.ceil(take*mcRate(p));}
 function payout(){if(!G||G.paid||!G.take&&!(MISSIONS[MISSION]&&MISSIONS[MISSION].tenant!=null))return;G.paid=1;const a=arm(),p=myProg();medsUsed(p);restUsed(p);
  /* non-campaign jobs: no cut, no debt, no story flags; only their own reward flags */
- if(!missionIsCampaign(MISSION)){p.wallet+=G.take;econBooks(p,mallRent(p));empPay(p);stkTick(p,-1);p.couchBlood=0;for(const r of MISSIONS[MISSION].rewards||[])if(r&&typeof r.flag==='string')dlgObj(p,'wflags')[r.flag]=1;if(MISSIONS[MISSION].kind==='empire')empTaken(p,MISSIONS[MISSION].front);if(MISSIONS[MISSION].kind==='heist')heistDone(G);if(MISSIONS[MISSION].kind==='invasion')invDone(p);if(MISSIONS[MISSION].tenant!=null)G.tenPaid=tenCollect(p,MISSIONS[MISSION].tenant);saveProg();return;}
+ if(!missionIsCampaign(MISSION)){p.wallet+=G.take;econBooks(p,mallRent(p));empPay(p);stkTick(p,-1);p.couchBlood=0;for(const r of MISSIONS[MISSION].rewards||[])if(r&&typeof r.flag==='string')dlgObj(p,'wflags')[r.flag]=1;if(MISSIONS[MISSION].kind==='empire')empTaken(p,MISSIONS[MISSION].front);if(MISSIONS[MISSION].kind==='heist')heistDone(G);if(MISSIONS[MISSION].kind==='invasion')invDone(p);copHeat(p,G);if(MISSIONS[MISSION].tenant!=null)G.tenPaid=tenCollect(p,MISSIONS[MISSION].tenant);saveProg();return;}
  const cut=cutOf(G.take),before=p.debt;p.debt-=cut;p.wallet+=G.take-cut;
  if(G.sjPay)p.wallet+=G.sjPay;p.gift=null;if(G.sj)p.sidejob=null;p.couchBlood=0;if(levelIdx===2)p.sharkDead=1;LASTPAY={take:G.take,cut,debt:p.debt,before,squared:false,lvl:levelIdx};
- LASTPAY.rent=mallRent(p);LASTPAY.upkeep=econBooks(p,LASTPAY.rent);LASTPAY.emp=empPay(p);LASTPAY.stk=stkTick(p,levelIdx);if(levelIdx===3)p.boat=1;if(levelIdx===4){p.suits2=1;p.suit='power';PS2C.applySuit(rideId());}if(levelIdx===5)p.heli=1;if(levelIdx>=14&&typeof act5Pay==='function')act5Pay(G,dlgObj(p,'wflags'));if(levelIdx===13&&G.jet){const w=dlgObj(p,'wflags');if(G.accident==='clean')w.vale_clean=1;else delete w.vale_clean;if(G.valeSpared)w.vale_spared=1;else delete w.vale_spared;} if(levelIdx===7){if(G.enemies.some(e=>e.boss&&!e.alive)){p.lexDead=1;delete dlgObj(p,'wflags').lex_spared;}else dlgObj(p,'wflags').lex_spared=1;p.respect=1;LASTPAY.yacht=true;LASTPAY.cleared=p.debt;p.debt=0;p.paid=true;}else if(p.debt<=0&&!p.paid){p.paid=true;LASTPAY.squared=true;}ngpFinish(p);invRoll(p);a.jobs++;saveProg();}
+ LASTPAY.rent=mallRent(p);LASTPAY.upkeep=econBooks(p,LASTPAY.rent);LASTPAY.emp=empPay(p);LASTPAY.stk=stkTick(p,levelIdx);if(levelIdx===3)p.boat=1;if(levelIdx===4){p.suits2=1;p.suit='power';PS2C.applySuit(rideId());}if(levelIdx===5)p.heli=1;if(levelIdx>=14&&typeof act5Pay==='function')act5Pay(G,dlgObj(p,'wflags'));if(levelIdx===13&&G.jet){const w=dlgObj(p,'wflags');if(G.accident==='clean')w.vale_clean=1;else delete w.vale_clean;if(G.valeSpared)w.vale_spared=1;else delete w.vale_spared;} if(levelIdx===7){if(G.enemies.some(e=>e.boss&&!e.alive)){p.lexDead=1;delete dlgObj(p,'wflags').lex_spared;}else dlgObj(p,'wflags').lex_spared=1;p.respect=1;LASTPAY.yacht=true;LASTPAY.cleared=p.debt;p.debt=0;p.paid=true;}else if(p.debt<=0&&!p.paid){p.paid=true;LASTPAY.squared=true;}ngpFinish(p);invRoll(p);copHeat(p,G);a.jobs++;saveProg();}
  /* the kit is the only inventory: it is what you carry into a job and what you walk out with. During a job p.kit stays untouched;
     the run snapshot rewinds retries (stageKit), walking away restores entryKit, and only a finished job commits what you hold. */
  function kit(){arm();return myProg().kit;}
