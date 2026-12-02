@@ -535,10 +535,13 @@ function buyFurn(k){const p=myProg(),it=catOf(p.home||0).find(q=>q.k===k),f=home
  p.wallet-=it.price;f[k]=1;saveProg();sfx('cash');renderStore('DELIVERED: '+it.name+'.');if(G&&G.slots)homeExtras(G);}
 const HIFI_TRACKS=['c_pastel','c_palms','c_tide','c_vhs','n_crystal','n_nightdrive','n_haze','n_redtide','n_overdrive','n_concrete','n_rampage','n_voltage','n_chrome','n_heat','n_sapphire','n_killswitch','n_hollow'];
 function hifiNext(){const p=myProg(),L=HIFI_TRACKS.filter(tapeOK),i=(L.indexOf(p.homeTrack||G.track)+1)%L.length;p.homeTrack=L[i];saveProg();G.track=p.homeTrack;sfx('click');popup(G.player.x,G.player.z,'NOW PLAYING: '+((TRACKS[p.homeTrack]&&TRACKS[p.homeTrack].title)||p.homeTrack),'#2de2e6');}
-function homeSetup(g,t){g.home=t;g.slots={};g.spots={};g.pets=[];g.spawned={};for(let z=0;z<g.H;z++)for(let x=0;x<g.W;x++){const ch=g.rows[z][x];if('abcdokfqhsrljpt'.includes(ch))g.slots[ch]={x:x+0.5,z:z+0.5};if(ch==='g'||ch==='m')(g.spots[ch]=g.spots[ch]||[]).push({x:x+0.5,z:z+0.5});}
+/* homeBuild: a home's rooms, furniture, upgrades and lights on a loaded map (the hub, or a home invasion fight: invasion.js) */
+function homeBuild(g,t){g.home=t;g.slots={};g.spots={};g.pets=[];g.spawned={};for(let z=0;z<g.H;z++)for(let x=0;x<g.W;x++){const ch=g.rows[z][x];if('abcdokfqhsrljpt'.includes(ch))g.slots[ch]={x:x+0.5,z:z+0.5};if(ch==='g'||ch==='m')(g.spots[ch]=g.spots[ch]||[]).push({x:x+0.5,z:z+0.5});}
  hlApplyDeco(g,t);
  if(t===3)mansionSetup(g);else if(rhDef(t))rhSetup(g,t);else{homeDecorSetup(g,t);const lp=homeLockerPos(g);g.solid[Math.floor(lp.z)*g.W+Math.floor(lp.x)]=1;}
- const p=myProg();if(t===1&&homeFurn().hifi&&p.homeTrack)g.track=p.homeTrack;homeExtras(g);homeCar(g);if(t!==3)g.obj=t===0?'CHECK THE PHONE · THEN HEAD OUT':'FURNISH THE PLACE · THEN HEAD OUT';
+ homeExtras(g);}
+function homeSetup(g,t){homeBuild(g,t);
+ const p=myProg();if(t===1&&homeFurn().hifi&&p.homeTrack)g.track=p.homeTrack;homeCar(g);if(t!==3)g.obj=t===0?'CHECK THE PHONE · THEN HEAD OUT':'FURNISH THE PLACE · THEN HEAD OUT';
  homeBanner(g);}
 function homeBanner(g){const t=g.home;if(t===3)return mvBanner(g);if(rhDef(t))return rhBanner(g);banner(HOMEDEF[t].name,(touchMode?'Tap':'Click')+' the phone for furniture and side jobs · '+(t===0?'your car is out in the lot':'the elevator takes you down to your car'));}
 /* big pieces block movement; extra light for the neon sign */

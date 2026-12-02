@@ -2,7 +2,7 @@
 const EKIND={w:'dual',g:'pistol',h:'silenced',s:'shotgun',d:'double',u:'smg',m:'m16',b:'bat',k:'knife',x:'machete',i:null};
 const IKIND={'0':'dual','1':'pistol','2':'shotgun','3':'smg','4':'bat','5':'knife','6':'silenced','7':'m16','8':'double','9':'machete'};
 const FURN={f:30,T:1,B:2,S:3,O:4,p:5,W:6,K:7,H:8,F:9,A:10,J:11,Q:12,R:13,G:14,V:15,E:16,L:17,U:18,Z:19,M:20};/* table, bar, sofa, pool, plant, bed, counter */
-const COVER={30:1,2:1,7:1,9:1,10:1,11:1,12:1,13:1,14:1,19:1,20:1,21:1,22:1};/* tall furniture stops bullets */
+const COVER={30:1,61:1,2:1,7:1,9:1,10:1,11:1,12:1,13:1,14:1,19:1,20:1,21:1,22:1};/* tall furniture stops bullets */
 const FLOORCH={'.':1,',':3,'_':4,':':2,'=':7,'~':14};
 const WALL_H=1.15;
 /*LEVELS*/
