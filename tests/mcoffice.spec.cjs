@@ -42,7 +42,7 @@ test('mcoffice: McWey and the secretary act, she greets you, and USE at the desk
   await expect.poll(() => page.evaluate(() => G.secHello)).toBe(true);
   expect(await page.evaluate(() => G.popups.some(p => /count|bar/i.test(p.txt || '')))).toBe(true);
   // the gestures move on: over a few seconds McWey changes what he is doing
-  const seen = await page.evaluate(async () => { const m = G.npcs.find(n => n.kind === 'mcwey'), s = new Set(); for (let i = 0; i < 40; i++) { s.add(m._gs.cur); await new Promise(r => setTimeout(r, 300)); } return [...s]; });
+  const seen = await page.evaluate(async () => { const m = G.npcs.find(n => n.kind === 'mcwey'), s = new Set(); for (let i = 0; i < 100 && s.size < 2; i++) { s.add(m._gs.cur); await new Promise(r => setTimeout(r, 300)); } return [...s]; });
   expect(seen.length).toBeGreaterThan(1);
   // standing in front of his desk: USE (E / the touch USE button) sits you down with him
   await page.evaluate(() => { G.player.x = 16.4; G.player.z = 7.6; });
@@ -83,7 +83,7 @@ test('mcoffice: from Act 4 on (and for the finale) the briefing is still the des
   await toOffice(page);
   for (const next of [3, 8, 11, 12, 13, 14, 15, 16, 'end']) {
     await page.evaluate(n => { state = 'play'; show(null); CHAT.done = false; VISIT = { debrief: n === 'end' ? 16 : n - 1, next: n, grade: 'B', take: 100, style: 'mixed' }; NEXTJOB = n === 'end' ? 16 : n - 1; loadHub('office'); talkMcWey(); }, next);
-    await page.waitForTimeout(400);
+    await expect.poll(() => page.evaluate(() => state === 'brief' && briefBuilt), { timeout: 15_000 }).toBe(true);
     const r = await page.evaluate(() => ({ st: state, built: briefBuilt, mc: !!salChar, act: briefAct() }));
     expect(r, 'next=' + next).toMatchObject({ st: 'brief', built: true, mc: true });
     expect(r.act).toBe(next === 'end' || next >= 14 ? 5 : next >= 11 ? 4 : next >= 8 ? 3 : 2);
