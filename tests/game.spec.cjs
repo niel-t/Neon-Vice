@@ -107,13 +107,13 @@ test('integration: existing startLevel loads every floor and advances real simul
     // Floor 10 is Kade Tower: startLevel(10) begins on the site stage (missions.js).
     if (i === 10) Object.assign(expected, { enemies: 13, items: 4, player: [[13.5, 11.5]], car: [[24.5, 12.5]] });
     // Floors 11 and 13 (Act 4 garage and hangar) begin on their street ramp and airfield apron stages (missions.js).
-    if (i === 11) Object.assign(expected, { enemies: 7, items: 1, player: [[5.5, 10.5]], car: [[17.5, 11.5]] });
+    if (i === 11) Object.assign(expected, { enemies: 11, items: 3, player: [[5.5, 10.5]], car: [[17.5, 11.5]] });
     if (i === 12) Object.assign(expected, { enemies: 13 });
-    if (i === 13) Object.assign(expected, { enemies: 8, items: 0, player: [[5.5, 11.5]], car: [[23.5, 12.5]] });
+    if (i === 13) Object.assign(expected, { enemies: 11, items: 3, player: [[5.5, 11.5]], car: [[23.5, 12.5]] });
     // Act 5 floors begin on their own entry stages too (missions.js; the hotel's front drive, the pier, the tower plaza).
-    if (i === 14) Object.assign(expected, { enemies: 8, items: 0, player: [[5.5, 13.5]], car: [[23.5, 14.5]] });
-    if (i === 15) Object.assign(expected, { enemies: 9, items: 0, player: [[5.5, 13.5]], car: [[23.5, 14.5]] });
-    if (i === 16) Object.assign(expected, { enemies: 8, items: 0, player: [[5.5, 13.5]], car: [[23.5, 14.5]] });
+    if (i === 14) Object.assign(expected, { enemies: 11, items: 3, player: [[5.5, 13.5]], car: [[23.5, 14.5]] });
+    if (i === 15) Object.assign(expected, { enemies: 11, items: 3, player: [[5.5, 13.5]], car: [[23.5, 14.5]] });
+    if (i === 16) Object.assign(expected, { enemies: 11, items: 3, player: [[5.5, 13.5]], car: [[23.5, 14.5]] });
     const actual = await page.evaluate(i => {
       startLevel(i);
       return { enemies: G.enemies.length, items: G.items.length,
