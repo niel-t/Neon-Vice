@@ -92,11 +92,11 @@ function cruiseDef(key,name,area){const R=cruiseRng('cruise|'+key),W=CRUISE_W,H=
   legend:{'b':{w:33,h:'rand',tint:1,top:34},'s':{f:37},'l':{f:37,lamp:1},'y':{f:38},'H':{f:38,furn:8},'.':{f:7},'q':{f:7,furn:21},'Q':{f:7,furn:22}},
   map:m.map(r=>r.join(''))};}
 /* from the Empire map: drive there yourself */
-function cruiseGo(id,name,sub,area){if(fading)return false;CRUISE={id,name,sub,area,t:0};HUBS.cruise=cruiseDef(id,name,area);
+function cruiseGo(id,name,sub,area){if(fading)return false;CRUISE={id,name,sub,area,t:0};HUBS.cruise=typeof bayTrip==='function'&&bayTrip(id)?bayDef(id,name,area):cruiseDef(id,name,area);
  return fadeTo(()=>{loadHub('cruise','cruise');});}
 const CRUISE_COLS=[[0.2,0.35,0.8],[0.9,0.9,0.86],[0.15,0.15,0.17],[0.25,0.65,0.65],[0.95,0.75,0.2],[0.7,0.2,0.8],[0.8,0.2,0.2],[0.3,0.6,0.3]];
 /* hubModeSetup for HUBMODE 'cruise': your car on the avenue, traffic both ways on every road, the markings and the sign at the place */
-function cruiseSetup(g){const p=g.player,R=cruiseRng('traffic|'+(CRUISE&&CRUISE.id));const c=g.pcar={x:p.x,z:p.z,h:Math.PI/2,v:0,vx:0,vz:0,boost:1,r:0.62,slip:0};
+function cruiseSetup(g){if(g.def.boat)return boatSetup(g);const p=g.player,R=cruiseRng('traffic|'+(CRUISE&&CRUISE.id));const c=g.pcar={x:p.x,z:p.z,h:Math.PI/2,v:0,vx:0,vz:0,boost:1,r:0.62,slip:0};
  g.dest={x:g.car.x,z:g.car.z+1.6,sx:g.car.x,sz:g.car.z};g.traffic=[];
  for(const z0 of CRUISE_H){const zw=z0+1;for(const [lz,dir] of [[zw+1,-1],[zw+3,1]])for(let i=0;i<5;i++)g.traffic.push({ax:'x',x:3+i*(g.W-6)/5+R()*6,z:lz,dir,sp:5+R()*2.5,col:CRUISE_COLS[Math.floor(R()*8)],slow:0});}
  for(const x0 of CRUISE_V){const xw=x0+1;for(const [lx,dir] of [[xw+1,1],[xw+3,-1]])for(let i=0;i<3;i++)g.traffic.push({ax:'z',x:lx,z:3+i*(g.H-6)/3+R()*5,dir,sp:4.5+R()*2,col:CRUISE_COLS[Math.floor(R()*8)],slow:0});}
@@ -187,7 +187,7 @@ function carVsTraffic(g,dt){const c=g.pcar;let worst=0,who=null;
  const p=g.player;if(p&&!g.parked){p.x=c.x;p.z=c.z;p.a=c.h;}return worst;}
 
 function cruiseTraffic(g,dt){trafficMove(g,dt);carVsTraffic(g,dt);}
-function cruiseTick(dt){const g=G,c=g.pcar;if(!c)return;g.cruiseT=(g.cruiseT||0)+dt;
+function cruiseTick(dt){const g=G,c=g.pcar;if(!c)return;if(g.def.boat){boatTick(dt);return;}g.cruiseT=(g.cruiseT||0)+dt;
  if(g.arrived){c.vx*=Math.exp(-dt*5);c.vz*=Math.exp(-dt*5);c.x+=c.vx*dt;c.z+=c.vz*dt;c.v=Math.hypot(c.vx,c.vz);carSqueal(0);engineRev(c.v,false);return;}
  const inp=carInput(c);carStep(g,c,inp,dt);cruiseTraffic(g,dt);engineRev(c.v,g.turbo);
  if(Math.hypot(c.x-g.dest.x,c.z-g.dest.z)<2.6||Math.hypot(c.x-g.dest.sx,c.z-g.dest.sz)<2.2)cruiseArrive();}
@@ -196,7 +196,7 @@ function cruiseArrive(skip){const g=G;if(!g||g.def.hub!=='cruise'||g.arrived||g.
  if(!skip){sfx('carShut');banner(CRUISE?CRUISE.name:'',"You're here");}
  const go=()=>{CRUISE=null;if(!id||!missionKnown(id)){goHome();return;}JOBPICK=null;startMission(id);showObjCard();};
  g.hubDone=skip?fadeTo(go):(setTimeout(()=>{if(G===g)fadeTo(go);},skip?0:700),true);return true;}
-function drawCruise(B,g){const c=g.pcar;drawRide(B,c.x,c.z,1,c.h-Math.PI/2,null,c.wr||0);if(g.player)drawDriver(g,c.x,c.z,c.h-Math.PI/2);
+function drawCruise(B,g){if(g.def.boat){drawBay(B,g);return;}const c=g.pcar;drawRide(B,c.x,c.z,1,c.h-Math.PI/2,null,c.wr||0);if(g.player)drawDriver(g,c.x,c.z,c.h-Math.PI/2);
  for(const t of g.traffic)if(inView(t.x,0.6,t.z,2.6)){if(t.ax==='x')drawCar(B,t.x,t.z,t.col,t.dir,t.wr||0,undefined,1);else drawCarShape(B,t.x,t.z,1,t.dir>0?-Math.PI/2:Math.PI/2,TRAFFIC_TYPES[Math.floor((t.col[0]*7.1+t.col[1]*13.3+t.col[2]*5.7)*97)%TRAFFIC_TYPES.length],{col:t.col,drv:1+Math.floor(t.col[0]*97)%23},t.wr||0);}
  /* the place: a gold diamond over the kerb and a ring on the road */
  const d=g.dest,y=2.9+Math.sin(g.T*4)*0.2;B.box(A.mul(A.mul(A.T(d.sx,y,d.sz),A.RY(g.T*2)),A.mul(A.RX(0.785),A.S(0.45,0.45,0.45))),GOLD,true);
