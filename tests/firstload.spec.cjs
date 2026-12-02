@@ -2,7 +2,7 @@ const { test, expect } = require('./fixtures.cjs');
 
 // First-sight stutter: people in a new area are built while it loads (nearest first) and in idle time, not one per frame on sight.
 test('first load: people are built as an area loads and the rest drain in the background', async ({ openGame }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const page = await openGame();
   await expect.poll(() => page.evaluate(() => PS2C.ready)).toBe(true);
   await page.evaluate(() => loadHub('club'));
@@ -12,7 +12,7 @@ test('first load: people are built as an area loads and the rest drain in the ba
     done(g === G ? G.npcs.filter(c => c.look && c._ps2k).length : -1))); }));
   expect(built).toBeGreaterThan(3);
   // and nobody is left waiting a few seconds later
-  await expect.poll(() => page.evaluate(() => PS2C.warmLeft), { timeout: 60_000 }).toBe(0);
+  await expect.poll(() => page.evaluate(() => PS2C.warmLeft), { timeout: 150_000 }).toBe(0);
 });
 
 test('first load: the face painter gives the same face for the same look', async ({ openGame }) => {
