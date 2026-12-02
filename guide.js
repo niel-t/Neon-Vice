@@ -20,6 +20,8 @@ function guideObj(g){const p=g.player,o=g.obj,T=(q,lbl)=>q&&{x:q.x,z:q.z,k:'obj'
  if(g.singer)return T(g.singer,'TALK TO THE SINGER');
  if(g.pesos&&!g.pesos.found)return T(g.pesos,'FIND PESOS');
  if(g.kid)return T(g.kid,'REACH THE KID');
+ if(g.opj)return opGuide(g);
+ if(g.heist){const h=g.heist;if(!h.open)return T(h.door,'OPEN THE VAULT');return T(guideNear(p,h.bags.filter(b=>!b.got)),'TAKE THE CASH');}
  return null;}
 /* the stairs or elevator on to the next stage: never back down to a stage you came from while a new one is still ahead */
 function guideStage(g){if(!g.stageManaged||!g.stageRun||stageFinal(g))return null;let st;try{st=g.stageRun.describe(g.sid).stairs;}catch(e){return null;}

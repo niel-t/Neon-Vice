@@ -333,7 +333,7 @@ const extraIds=()=>Object.keys(MISSIONS).filter(id=>!missionIsCampaign(id));
 function condOK(c,ctx){if(c==null)return true;if(typeof c!=='object')return false;
  if(Array.isArray(c.all))return c.all.every(x=>condOK(x,ctx));if(Array.isArray(c.any))return c.any.some(x=>condOK(x,ctx));
  if('not' in c)return !condOK(c.not,ctx);if(typeof c.done==='string')return !!ctx.done(c.done);if(typeof c.flag==='string')return !!ctx.flag(c.flag);
- if(typeof c.has==='string')return !!ctx.has(c.has);return false;}
+ if(typeof c.has==='string')return !!ctx.has(c.has);if(typeof c.op==='string')return !!ctx.op&&ctx.op()===c.op;return false;}
 const missionUnlocked=(id,ctx)=>missionKnown(id)&&condOK(MISSIONS[id].unlock,ctx);
 const missionVariantOK=(id,v)=>v==='base'||missionKnown(id)&&ownKey(MISSIONS[id].variants||{},v);
 function missionVariant(id,ctx){const vs=missionKnown(id)&&MISSIONS[id].variants||{};for(const v of Object.keys(vs))if(condOK(vs[v].when,ctx))return v;return 'base';}

@@ -19,7 +19,11 @@ function phoneRender(msg){const p=myProg(),b=phoneBooks(p),$m=n=>(n<0?'-$':'$')+
  $('phEmpire').style.display=typeof empOpen==='function'&&empOpen()?'':'none';
  $('phHeist').style.display=typeof heistOpen==='function'&&heistOpen()?'':'none';
  $('phHome').style.display=G&&G.home!=null?'':'none';
+ phoneOps();
  $('phMsg').textContent=msg||'';}
+/* PERSONAL: the operator's own jobs (opstory.js), the open ones as buttons, the next locked one as a hint */
+function phoneOps(){const el=$('phOps');if(!el)return;const L=typeof opList==='function'?opList():[],nm=typeof CHARS!=='undefined'&&CHARS[selIdx]?CHARS[selIdx].real||CHARS[selIdx].name:'';
+ el.innerHTML=L.length?`<div class="hint" style="margin:4px 0 0">PERSONAL${nm?' · '+String(nm).toUpperCase():''}</div>`+L.map(o=>o.open?`<button class="btn alt" data-op="${o.d.id}">${o.d.name}${o.done?' \u2713':''}</button>`:'').join('')+(L.find(o=>!o.open)?`<div class="hint">${L.filter(o=>!o.open).length} MORE AFTER LATER FLOORS</div>`:''):'';}
 function openPhone(){if(!phoneOK()||(state!=='pause'&&state!=='play'))return false;phoneFrom=state;sfx('ring');state='phone';show('sPhone');phoneRender('');return true;}
 function closePhone(){if(state!=='phone')return;sfx('blip');PHONE_RET=false;if(phoneFrom==='pause'){state='pause';show('sPause');}else{state='play';show(null);}phoneFrom=null;}
 /* the Exchange and the Empire open from the car menu; the phone borrows that state and asks to come back here */
@@ -27,6 +31,7 @@ function phoneApp(k){if(state!=='phone'||(typeof fading!=='undefined'&&fading))r
  if(k==='stocks'){PHONE_RET=true;state='carmenu';openStocks();return;}
  if(k==='empire'){if(!empOpen())return phoneRender('The Empire opens after the Royal Flush.');PHONE_RET=true;state='carmenu';openEmpire();return;}
  if(k==='nine'){sfx('ring');state='play';show(null);SHOP_REMOTE=true;openShop();return;}
+ if(k&&k.startsWith('o_')){const d=typeof OP_BY_ID!=='undefined'&&OP_BY_ID[k];if(!d||!missionUnlocked(k,missionCtx()))return phoneRender('Not yet.');state='play';show(null);if(typeof cruiseGo==='function')cruiseGo(k,d.name,'PERSONAL',d.area);else startMission(k);return;}
  if(k==='heist'){if(typeof openHeist!=='function')return;openHeist();return;}
  if(k==='home'){if(!(G&&G.home!=null))return phoneRender('The home phone only works at home.');state='play';show(null);openStore('home');return;}}
 /* closeStocks / closeEmpire call this first: true when it took them back to the phone */
@@ -34,4 +39,5 @@ function phoneReturn(){if(!PHONE_RET)return false;PHONE_RET=false;state='phone';
 
 (function phoneWire(){if(typeof document==='undefined'||!document.getElementById('sPhone'))return;
  document.getElementById('bPhone').onclick=()=>openPhone();document.getElementById('phBack').onclick=()=>closePhone();
- for(const [id,k] of [['phStocks','stocks'],['phEmpire','empire'],['phNine','nine'],['phHome','home'],['phHeist','heist']])document.getElementById(id).onclick=()=>phoneApp(k);})();
+ for(const [id,k] of [['phStocks','stocks'],['phEmpire','empire'],['phNine','nine'],['phHome','home'],['phHeist','heist']])document.getElementById(id).onclick=()=>phoneApp(k);
+ const ops=document.getElementById('phOps');if(ops)ops.onclick=e=>{const b=e.target.closest('[data-op]');if(b)phoneApp(b.dataset.op);};})();

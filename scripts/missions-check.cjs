@@ -14,7 +14,7 @@ function dialogueFlags() {
   walk(DLG);
   return out;
 }
-const COND_KEYS = ['all', 'any', 'not', 'done', 'flag', 'has'];
+const COND_KEYS = ['all', 'any', 'not', 'done', 'flag', 'has', 'op'];
 function checkCond(c, where, MISSIONS, refs) {
   if (c === undefined) return;
   assert(c && typeof c === 'object' && !Array.isArray(c), `${where}: a condition is an object`);
