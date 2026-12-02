@@ -410,6 +410,7 @@ const TRS=(x,y,z,ry,sx,sy,sz)=>A.mul(A.mul(A.T(x,y,z),A.RY(ry)),A.S(sx,sy,sz));
 <script src="tapes.js"></script>
 <script src="replay.js"></script>
 <script src="invasion.js"></script>
+<script src="weather.js"></script>
 <script>
 'use strict';
 /* W2f dev gate (not shipped to players): ?planplay=motel|penthouse registers a plan-stage preview errand on the job list */
@@ -5486,7 +5487,7 @@ function frame(now){if(contextLost||gl.isContextLost())return;requestAnimationFr
  {const su=$('slapUI'),on=!!(touchMode&&state==='play'&&G&&G.def&&G.def.hub&&G.slapN);if(su._on!==on){su._on=on;su.style.display=on?'block':'none';}}
  {const mu=$('mercyUI'),on=!!(G&&G.mercy&&G.mercy.ask&&state==='play')&&!padMode;if(mu._on!==on){mu._on=on;mu.style.display=on?'flex':'none';}}
  if(tui&&G){$('bPerk').style.display=CHARS[selIdx].id==='money'?'flex':'none';$('bCover').style.display=SET.cover?'flex':'none';const p=G.player,ca=p.alive?ctxAction(p):{l:'GRAB'},lbl=ca.l;const b=$('bGrab');if(b.dataset.l!==lbl){b.innerHTML=lbl;b.dataset.l=lbl;b.style.background=ca.hot?'rgba(255,211,107,.55)':'';b.style.boxShadow=ca.hot?'0 0 14px #ffd36b':'';}}
- try{render();drawHUD();vhsGrab(dt);}catch(err){console.error(err);}}
+ try{render();drawHUD();wxFrame(dt);vhsGrab(dt);}catch(err){console.error(err);}}
 syncSetBtns();updateSelect();requestAnimationFrame(frame);
 </script>
 <script src="music.js"></script>

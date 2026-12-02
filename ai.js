@@ -174,7 +174,7 @@ const AI=(()=>{
  return{SRC,belief,rng,rand,hear,costAt,nav,rooms,graph,track,hunt,lurk,noises,know,poi,investigate,callout,hurt,witness,seek,search,probe,noiseDup,shot,whiz,backtrace,iq,GRACE,KEEP,HUNT,AMB_HOLD,
   debug:typeof location!=='undefined'&&/[?&]ai=1(&|$)/.test(location.search)};
 })();
-function alertNoise(x,z,r,src){const g=G;if(!g||!(r>=1)||AI.noiseDup(x,z,r,src))return;const T=g.T||0,R=r*1.5;
+function alertNoise(x,z,r,src){const g=G;if(typeof wxShot==='function')r*=wxShot();if(!g||!(r>=1)||AI.noiseDup(x,z,r,src))return;const T=g.T||0,R=r*1.5;
  const ls=g.enemies.filter(e=>e.alive&&!(e.down>0)&&Math.hypot(e.x-x,e.z-z)<(e.boss?R:r));if(!ls.length)return;
  const a=AI.hear(g,x,z,ls.some(e=>e.boss)?R:r);
  for(const e of ls){const lim=e.boss?R:r,c=AI.costAt(a,e.x,e.z);if(c>lim)continue;
@@ -202,8 +202,8 @@ function updateEnemy(e,dt){const g=G,p=g.player,T=g.T||0;
  if(e.runTo){const r=AI.seek(e,e.runTo[0],e.runTo[1],3.7*(e.spd||1));e.vx=r.vx;e.vz=r.vz;if(r.face!=null)e.a=e.ga=r.face;e.aiming=false;e.state='chase';moveChar(e,dt,false);return;}
  const wd=WD[e.weapon?e.weapon.type:'fists'];const dx=p.x-e.x,dz=p.z-e.z,dist=Math.hypot(dx,dz)||0.001,ang=Math.atan2(dx,dz);
  const chasing=e.state==='chase',look=chasing?e.ga:e.a,half=chasing?Math.max(visionHalfAngle(e),FOV_CHASE_HALF):visionHalfAngle(e);
- let see=false;if(p.alive&&dist<(e.kind==='spot'?16:chasing?FOV_CHASE_R:Dd().vision)){const cone=dist<1.6||Math.abs(angDiff(look,ang))<half;if(cone&&!(!chasing&&typeof playerHidden==='function'&&playerHidden(e,dist))&&(typeof playerSeenBy==='function'?playerSeenBy(e):los(e.x,e.z,p.x,p.z)))see=true;}
- if(!see&&p.alive){const hear=(p.sprinting?3.2:1.4)*(e.kind==='dog'?2.6:1)*(Math.hypot(p.vx,p.vz)>0.6?1:0);if(dist<hear&&(e.kind==='dog'||los(e.x,e.z,p.x,p.z))){AI.know(e,AI.belief.make(p.x,p.z,T,'step'));if(!chasing){AI.investigate(e,p.x,p.z,1);e.ta=ang;}}}
+ let see=false;if(p.alive&&dist<(e.kind==='spot'?16:chasing?FOV_CHASE_R:Dd().vision*(typeof wxSight==='function'?wxSight():1))){const cone=dist<1.6||Math.abs(angDiff(look,ang))<half;if(cone&&!(!chasing&&typeof playerHidden==='function'&&playerHidden(e,dist))&&(typeof playerSeenBy==='function'?playerSeenBy(e):los(e.x,e.z,p.x,p.z)))see=true;}
+ if(!see&&p.alive){const hear=(p.sprinting?3.2:1.4)*(e.kind==='dog'?2.6:1)*(typeof wxHear==='function'?wxHear():1)*(Math.hypot(p.vx,p.vz)>0.6?1:0);if(dist<hear&&(e.kind==='dog'||los(e.x,e.z,p.x,p.z))){AI.know(e,AI.belief.make(p.x,p.z,T,'step'));if(!chasing){AI.investigate(e,p.x,p.z,1);e.ta=ang;}}}
  if(!see&&e.bl&&(chasing||e.state==='search'))AI.track(e,dt);
  if(!see&&(e.state==='idle'||e.state==='patrol')){for(const o of g.enemies){if(o.alive||o.found||o===e)continue;const bx=o.x-e.x,bz=o.z-e.z,bd2=Math.hypot(bx,bz);if(bd2<Dd().vision*0.8&&Math.abs(angDiff(e.a,Math.atan2(bx,bz)))<Dd().cone&&los(e.x,e.z,o.x,o.z)){o.found=1;e.wary=1;AI.poi(e,o.x,o.z,'body');AI.investigate(e,o.x,o.z,1.4);popup(e.x,e.z,'BODY!','#ffd36b');sfx('alert');
   AI.callout(e,6,q=>{if(q.state==='chase')return;q.wary=1;AI.poi(q,o.x,o.z,'body');AI.investigate(q,o.x,o.z,1);});break;}}}
