@@ -461,6 +461,8 @@ test('startup: unavailable WebGL keeps the explicit error screen after script sp
   try {
     await expect(page.locator('#err')).toHaveClass(/on/);
     await expect(page.locator('#modelWarning')).toBeHidden();
-    expect(errors).toEqual(['no webgl','no webgl']);
+    // the game core is several scripts now (C10): each stops with the same explicit error, nothing else is reported
+    expect(errors.length).toBeGreaterThanOrEqual(2);
+    expect([...new Set(errors)]).toEqual(['no webgl']);
   }finally{await context.close();}
 });

@@ -101,7 +101,7 @@ function checkBallistics() {
 
 // W5b production bullet path (index.html slice) on a tiny legacy grid: wall typology, body loss, low cover, glass
 function checkBulletPath() {
-  const html = read('index.html'), a = html.indexOf('/* ===== W5b bullets'), b = html.indexOf('/* legacy grid stepping', a);
+  const html = require('./source.cjs').gameSource(), a = html.indexOf('/* ===== W5b bullets'), b = html.indexOf('/* legacy grid stepping', a);
   assert(a >= 0 && b > a, 'W5b bullet block boundary');
   const src = ['levels.js', 'world.js', 'weapons.js'].map(read).join('\n;\n') + '\n;\n' + html.slice(a, b);
   const run = ({ name = 'VICE MARINA', wall = true, enemies = [[2.5, 0.5]], furn = 0, crouch = false, glass = false, type = 'pistol' }) => {

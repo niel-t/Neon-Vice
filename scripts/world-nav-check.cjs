@@ -6,7 +6,7 @@ const { worldData } = require('./world-snapshot.cjs');
 
 function checkNavigation() {
   const { WORLD, LEVELS } = worldData();
-  const html = readFileSync(resolve(__dirname, '..', 'index.html'), 'utf8');
+  const html = require('./source.cjs').gameSource();
   const section = (a, b) => {
     const start = html.indexOf(a), end = html.indexOf(b, start);
     assert(start >= 0 && end > start, `Production boundary ${a}`);

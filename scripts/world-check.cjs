@@ -98,7 +98,7 @@ function checkSight(WORLD, LEVELS) {
 }
 
 function checkBullets(WORLD) {
-  const html = readFileSync(resolve(__dirname, '..', 'index.html'), 'utf8');
+  const html = require('./source.cjs').gameSource();
   const start = html.indexOf('function updateBullets(dt)'), end = html.indexOf('function updateItems(dt)', start);
   assert(start >= 0 && end > start, 'Production bullet loop boundary');
   const source = html.slice(start, end);
@@ -156,7 +156,7 @@ function checkPlan() {
 
 /* W12a fog: production FOG module and fogSee from index.html, on compiled v2 stages and the legacy adapter. */
 function checkFog(WORLD, LEVELS) {
-  const html = readFileSync(resolve(__dirname, '..', 'index.html'), 'utf8');
+  const html = require('./source.cjs').gameSource();
   const start = html.indexOf('/* FOG_BEGIN */'), end = html.indexOf('function fogMode(', start);
   assert(start >= 0 && end > start, 'FOG production boundary');
   const ctx = vm.createContext({ WORLD, G: null, Math, Map, Uint8Array, Int16Array, Int32Array, Float32Array, Float64Array, Object });
