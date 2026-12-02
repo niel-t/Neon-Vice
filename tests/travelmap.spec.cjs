@@ -8,7 +8,7 @@ test('travel map: pins, you-are-here, card, touch pick-then-drive, arrows and En
   const r = await page.evaluate(async () => {
     const out = {}, frame = () => new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f)));
     fadeTo = f => { f(); return true; };
-    selIdx = 1; sessionReset(1); const p = myProg(); p.wallet = 50000; p.seen = p.seen || {}; p.seen.loan = 1; p.home = 1;
+    selIdx = 1; sessionReset(1); JOBS.top = Math.max(JOBS.top, 4); const p = myProg(); p.wallet = 50000; p.seen = p.seen || {}; p.seen.loan = 1; p.home = 1;
     NEXTJOB = 2; VISIT = { debrief: null, next: 2, grade: null, take: 0, style: null }; JOBPICK = null;
     // at Nine's: no Nine's pin, a you-are-here marker on Little Havana, the job glows at its floor's district
     loadHub('bunker'); openCarMenu(); await frame();

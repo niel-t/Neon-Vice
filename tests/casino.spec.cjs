@@ -2,7 +2,7 @@ const { test, expect } = require('./fixtures.cjs');
 
 // Casino La Perla (casino.js): a hub on the car menu with slots, blackjack, roulette and craps for real money, the Pearl Club card,
 // the bar, the lounge stage and a high-limit Salon Prive.
-const setup = () => { selIdx = 2; sessionReset(Math.min(JOBS.sel, JOBS.top)); const p = myProg(); arm(); p.wallet = 100000; p.casino = undefined; };
+const setup = () => { selIdx = 2; sessionReset(Math.min(JOBS.sel, JOBS.top)); const p = myProg(); arm(); p.wallet = 100000; p.casino = undefined; JOBS.top = Math.max(JOBS.top, 4); }; // the casino opens after floor 4 (prologue.js)
 
 test('casino: the hub, its people and every game pays out right', async ({ openGame }) => {
   const page = await openGame();

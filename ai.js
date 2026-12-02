@@ -174,7 +174,7 @@ const AI=(()=>{
  return{SRC,belief,rng,rand,hear,costAt,nav,rooms,graph,track,hunt,lurk,noises,know,poi,investigate,callout,hurt,witness,seek,search,probe,noiseDup,shot,whiz,backtrace,iq,GRACE,KEEP,HUNT,AMB_HOLD,
   debug:typeof location!=='undefined'&&/[?&]ai=1(&|$)/.test(location.search)};
 })();
-function alertNoise(x,z,r,src){const g=G;if(!g||!(r>=1)||AI.noiseDup(x,z,r,src))return;const T=g.T||0,R=r*1.5;
+function alertNoise(x,z,r,src){const g=G;if(typeof wxShot==='function')r*=wxShot();if(!g||!(r>=1)||AI.noiseDup(x,z,r,src))return;const T=g.T||0,R=r*1.5;
  const ls=g.enemies.filter(e=>e.alive&&!(e.down>0)&&Math.hypot(e.x-x,e.z-z)<(e.boss?R:r));if(!ls.length)return;
  const a=AI.hear(g,x,z,ls.some(e=>e.boss)?R:r);
  for(const e of ls){const lim=e.boss?R:r,c=AI.costAt(a,e.x,e.z);if(c>lim)continue;
@@ -184,7 +184,7 @@ function bossAI(e,dt,dist,dx,dz,ang){if(e.lex)return lexAI(e,dt,dist,dx,dz,ang);
  if(dist>3){tvx=dx/d*2.3;tvz=dz/d*2.3;}else if(dist<1.35&&e.cd<=0){e.cd=1.0;e.atkT=e.atkDur=0.25;sfx('punch');hurtPlayer([dx/d,dz/d],'boss');shake(0.5);}
  if(dist>=1.35&&e.react<=0&&e.cd<=0&&Math.abs(angDiff(e.a,ang))<0.3){e.weapon.ammo=99;fireGun(e,e.weapon,false);e.burst=(e.burst||0)+1;if(e.burst<(enr?8:5))e.cd=0.085;else{e.burst=0;e.cd=(enr?0.85:1.4)*Dd().ecd;}}
  if(enr&&!e.enraged){e.enraged=true;popup(e.x,e.z,'HE IS PISSED','#ff2a3a');sfx('boss');}return[tvx,tvz];}
-function spot(e){if(G.twist==='ghost'&&!G.alarm&&!e.boss){G.alarm=1;banner('ALARM!','They saw you. Everyone is coming');sfx('alert');const p=G.player;for(const o of G.enemies)if(o.alive&&o!==e){AI.know(o,AI.belief.make(p.x,p.z,G.T||0,'call'));AI.investigate(o,p.x,p.z,1);}}if(e.kind&&typeof KIND_INTRO!=='undefined'&&!(G.kindSeen||(G.kindSeen={}))[e.kind]){G.kindSeen[e.kind]=1;popup(e.x,e.z-0.4,KIND_INTRO[e.kind],'#ffd36b');}if(e.boss&&!G.bossSeen){G.bossSeen=true;banner(bossName(),bossDef()?(bossDef().intro||'Gold grenades. Keep moving and never stand still.'):'He takes a lot of hits. Keep moving, use cover.');sfx('boss');}
+function spot(e){if(G.heist&&typeof heistSpotted==='function'&&heistSpotted(e))return;if(G.twist==='ghost'&&!G.alarm&&!e.boss){G.alarm=1;banner('ALARM!','They saw you. Everyone is coming');sfx('alert');const p=G.player;for(const o of G.enemies)if(o.alive&&o!==e){AI.know(o,AI.belief.make(p.x,p.z,G.T||0,'call'));AI.investigate(o,p.x,p.z,1);}}if(e.kind&&typeof KIND_INTRO!=='undefined'&&!(G.kindSeen||(G.kindSeen={}))[e.kind]){G.kindSeen[e.kind]=1;popup(e.x,e.z-0.4,KIND_INTRO[e.kind],'#ffd36b');}if(e.boss&&!G.bossSeen){G.bossSeen=true;banner(bossName(),bossDef()?(bossDef().intro||'Gold grenades. Keep moving and never stand still.'):'He takes a lot of hits. Keep moving, use cover.');sfx('boss');}
  if(e.state!=='chase'){e.alertT=0.9;sfx('alert');const b=e.bl;if(b)AI.callout(e,5,o=>{AI.know(o,AI.belief.make(b.x,b.z,b.t,'call'));AI.investigate(o,b.x,b.z,1);});}}
 /* FIELD OF VIEW (tightened 2026-11): most guards see a narrow cone in front of them (DIFF cone/vision), a bit wider while searching
    or wary. Dogs (nose) and spotters (rifle scope) keep a wider/longer look; once chasing, a guard tracks you over a wider arc. */
@@ -202,8 +202,8 @@ function updateEnemy(e,dt){const g=G,p=g.player,T=g.T||0;
  if(e.runTo){const r=AI.seek(e,e.runTo[0],e.runTo[1],3.7*(e.spd||1));e.vx=r.vx;e.vz=r.vz;if(r.face!=null)e.a=e.ga=r.face;e.aiming=false;e.state='chase';moveChar(e,dt,false);return;}
  const wd=WD[e.weapon?e.weapon.type:'fists'];const dx=p.x-e.x,dz=p.z-e.z,dist=Math.hypot(dx,dz)||0.001,ang=Math.atan2(dx,dz);
  const chasing=e.state==='chase',look=chasing?e.ga:e.a,half=chasing?Math.max(visionHalfAngle(e),FOV_CHASE_HALF):visionHalfAngle(e);
- let see=false;if(p.alive&&dist<(e.kind==='spot'?16:chasing?FOV_CHASE_R:Dd().vision)){const cone=dist<1.6||Math.abs(angDiff(look,ang))<half;if(cone&&!(!chasing&&typeof playerHidden==='function'&&playerHidden(e,dist))&&(typeof playerSeenBy==='function'?playerSeenBy(e):los(e.x,e.z,p.x,p.z)))see=true;}
- if(!see&&p.alive){const hear=(p.sprinting?3.2:1.4)*(e.kind==='dog'?2.6:1)*(Math.hypot(p.vx,p.vz)>0.6?1:0);if(dist<hear&&(e.kind==='dog'||los(e.x,e.z,p.x,p.z))){AI.know(e,AI.belief.make(p.x,p.z,T,'step'));if(!chasing){AI.investigate(e,p.x,p.z,1);e.ta=ang;}}}
+ let see=false;if(p.alive&&dist<(e.kind==='spot'?16:chasing?FOV_CHASE_R:Dd().vision*(typeof wxSight==='function'?wxSight():1))){const cone=dist<1.6||Math.abs(angDiff(look,ang))<half;if(cone&&!(!chasing&&typeof playerHidden==='function'&&playerHidden(e,dist))&&(typeof playerSeenBy==='function'?playerSeenBy(e):los(e.x,e.z,p.x,p.z)))see=true;}
+ if(!see&&p.alive){const hear=(p.sprinting?3.2:1.4)*(e.kind==='dog'?2.6:1)*(typeof wxHear==='function'?wxHear():1)*(Math.hypot(p.vx,p.vz)>0.6?1:0);if(dist<hear&&(e.kind==='dog'||los(e.x,e.z,p.x,p.z))){AI.know(e,AI.belief.make(p.x,p.z,T,'step'));if(!chasing){AI.investigate(e,p.x,p.z,1);e.ta=ang;}}}
  if(!see&&e.bl&&(chasing||e.state==='search'))AI.track(e,dt);
  if(!see&&(e.state==='idle'||e.state==='patrol')){for(const o of g.enemies){if(o.alive||o.found||o===e)continue;const bx=o.x-e.x,bz=o.z-e.z,bd2=Math.hypot(bx,bz);if(bd2<Dd().vision*0.8&&Math.abs(angDiff(e.a,Math.atan2(bx,bz)))<Dd().cone&&los(e.x,e.z,o.x,o.z)){o.found=1;e.wary=1;AI.poi(e,o.x,o.z,'body');AI.investigate(e,o.x,o.z,1.4);popup(e.x,e.z,'BODY!','#ffd36b');sfx('alert');
   AI.callout(e,6,q=>{if(q.state==='chase')return;q.wary=1;AI.poi(q,o.x,o.z,'body');AI.investigate(q,o.x,o.z,1);});break;}}}
@@ -218,7 +218,7 @@ function updateEnemy(e,dt){const g=G,p=g.player,T=g.T||0;
   case 'distract':{const c=e.cashT;if(!c||c.life<=0){e.state='patrol';break;}const ddx=c.x-e.x,ddz=c.z-e.z,dd=Math.hypot(ddx,ddz);face=Math.atan2(ddx,ddz);if(dd>0.8){tvx=ddx/dd*2.2;tvz=ddz/dd*2.2;}break;}
   case 'search':{const r=AI.search(e,dt,2.6);tvx=r.vx;tvz=r.vz;face=r.face;if(r.end&&!AI.hunt(e)){e.state=e.wary?'idle':'patrol';e.turnT=0;e.searchT=0;}break;}
   case 'chase':{
-   if(e.kind==='spot'){e.aiming=true;if(see){face=gaze=ang;e.lock=(e.lock||0)+dt;if(e.lock>=1.15*Math.min(Dd().react,1.4)&&e.cd<=0&&Math.abs(angDiff(e.a,ang))<0.12){e.weapon.ammo=99;fireGun(e,e.weapon,false);e.cd=2.4;e.lock=0.3;}}
+   if(e.kind==='spot'){e.aiming=true;if(see){face=gaze=ang;e.lock=(e.lock||0)+dt;if(e.lock>=1.15*Math.min(Dd().react,1.4)&&e.cd<=0&&e.weapon&&!e.spared&&Math.abs(angDiff(e.a,ang))<0.12){e.weapon.ammo=99;fireGun(e,e.weapon,false);e.cd=2.4;e.lock=0.3;}}
     else{e.lock=Math.max(0,(e.lock||0)-dt*2);if(e.bl)face=gaze=Math.atan2(e.bl.x-e.x,e.bl.z-e.z);if(e.seeT>5){e.state='idle';e.turnT=0;}}break;}
    if(e.kind==='nade'&&e.cd<=0&&(e.react<=0||!see)){const b=e.bl,age=b?T-b.t:1e9,tx=see?p.x:b?b.x:0,tz=see?p.z:b?b.z:0,td=Math.hypot(tx-e.x,tz-e.z);
     if((see||age<2.5)&&td>3.2&&td<10.5){throwNade(e,'e',tx+rnd(-0.5,0.5),tz+rnd(-0.5,0.5));const n=g.nades[g.nades.length-1];n.dur=Math.max(1.05,n.dur*1.6);n.ring=1;e.atkT=e.atkDur=0.3;e.cd=3.2*Dd().ecd;}}

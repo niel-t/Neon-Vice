@@ -1,10 +1,11 @@
 # Neon Vice: Ocean Drive
 
-A gory, top-down 3D action game in the spirit of Hotline Miami, set in 1986 Miami with a PS2 / Vice City look. It runs entirely in the browser, with no runtime build step or dependencies. `index.html` contains gameplay and scene orchestration; ordinary classic scripts hold artwork, campaign content, model implementation and renderer primitives.
+A gory, top-down 3D action game in the spirit of Hotline Miami, set in 1986 Miami with a PS2 / Vice City look. It runs entirely in the browser, with no runtime build step or dependencies. `index.html` holds the page (screens, menus, styles); ordinary classic scripts hold everything else: artwork, campaign content, models, the renderers, each feature, and the game core (`sound.js` through `flow.js`).
 
 **Play:** keep `index.html` and the classic scripts listed in `scripts/build.cjs` together, then open `index.html` in a WebGL-capable browser, or serve them from any static host.
-The authoritative repository is [GitLab](https://gitlab.com/srk7630145/neon-vice).
-GitLab Pages publishes the checked and browser-tested `public` artifact on the default branch.
+The authoritative repository is [GitHub](https://github.com/niel-t/Neon-Vice), and the game is live at
+[niel-t.github.io/Neon-Vice](https://niel-t.github.io/Neon-Vice). GitHub Actions checks and builds every pull request and
+publishes the `public` artifact from `main`; the browser tests run when the workflow is started with "browser" ticked.
 
 ## The crew
 - **The Consigliere**: a big bruiser with gold knuckle dusters. Punches kill outright, and a vest under the suit soaks up one bullet.
@@ -88,8 +89,8 @@ integration smoke (not a full campaign), and historical/current/corrupt save reg
 Only external Google Fonts are replaced with an empty response for deterministic offline tests.
 Failure traces/screenshots are in `test-results`; the HTML report is in `playwright-report`.
 
-GitLab merge-request and default-branch pipelines use matching pinned Playwright package/image
-versions, without blanket retries. Pages downloads the exact tested assembly, never a second
+The GitHub Actions workflow (`.github/workflows/pages.yml`) uses the pinned Playwright package
+version, without blanket retries. Pages downloads the exact tested assembly, never a second
 build. Run the applicable local suite before a direct main merge/push. The published game
 contains no Node packages.
 

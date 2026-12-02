@@ -6,7 +6,7 @@ const { worldData } = require('./world-snapshot.cjs');
 
 function checkAI() {
   const { WORLD, LEVELS } = worldData();
-  const html = readFileSync(resolve(__dirname, '..', 'index.html'), 'utf8');
+  const html = require('./source.cjs').gameSource();
   const close = (a, b, eps = 1e-6, m) => assert(Math.abs(a-b) <= eps, m || `${a} != ${b}`);
   // Two rooms split by a tall wall with one door, plus a low-water strip in the right room.
   const def = { map: ['###########', '#....#....#', '#....#....#', '#....#....#', '#....D....#', '###########'], wall: 1 };

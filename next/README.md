@@ -1,7 +1,9 @@
 # next/ : the Three.js renderer (default)
 
-Gameplay is drawn with Three.js by default on computers. Phones and tablets keep the classic
-renderer unless the player picks NEW, because the new one did not run on a phone (2026-11-12). GRAPHICS in the options menu cycles NEW, ENHANCED
+Gameplay is drawn with Three.js by default, phones and tablets included (since 2026-12-02). On a
+phone that has not picked NEW itself this is a trial: `gfxnext.js` reads a few pixels once a second,
+and three black frames in a row switch the game back to the classic renderer and remember that
+(`nvgfx=old`, count in `nvblack`). Picking NEW in the menu again retries it. GRAPHICS in the options menu cycles NEW, ENHANCED
 (the classic renderer) and PS1 RETRO; `?gfx=old` and `?gfx=next` do the same from the address bar.
 The choice is remembered in this browser. While the new renderer is on, F9 flips between the two
 so you can compare. With the classic renderer chosen, or when the page is opened from disk, none

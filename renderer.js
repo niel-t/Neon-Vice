@@ -538,7 +538,14 @@ function makeAtlas(){
    for(let j=0;j<3;j++)for(let i=0;i<CAS_LOGO_C;i++)tile(CAS_LOGO_T+j*CAS_LOGO_C+i,x=>{x.imageSmoothingQuality='high';x.drawImage(L,i*720/CAS_LOGO_C,j*120,720/CAS_LOGO_C,120,0,0,32,32);});}
   /* lamp-lit window variants, picked per storey by surfPick */
   for(const [t,v] of [[172,213],[173,214],[174,215],[183,216],[175,217]])TVAR[t]=[v];}
- for(const t of ATILES)if(!legacy.has(t)){gutter(t);const [cx,cy]=TCELL(t),n=ax.getImageData(cx*64,cy*64,64,64).data;for(let j=0;j<64;j++)d.set(n.subarray(j*256,j*256+256),((cy*64+j)*ATLAS+cx*64)*4);}
+ /* each new cell's gutters are filled in its own 64x64 read-back (the same copies gutter() does): copying 1px strips of a 1024²
+    canvas onto itself snapshots the whole canvas per strip, which cost ~1.5 s before the title screen (far more on phones) */
+ const gutCell=n=>{/* drawImage composites source-over: a clear source pixel leaves what is already in the gutter */
+  const cp=(a,b)=>{const sa=n[a+3]/255;if(sa>=1){n[b]=n[a];n[b+1]=n[a+1];n[b+2]=n[a+2];n[b+3]=255;return;}if(sa<=0)return;const da=n[b+3]/255*(1-sa),oa=sa+da;
+   for(let q=0;q<3;q++)n[b+q]=Math.round((n[a+q]*sa+n[b+q]*da)/oa);n[b+3]=Math.round(oa*255);},px=(i,j)=>(j*64+i)*4;
+  for(let j=0;j<64;j++){cp(px(2,j),px(0,j));cp(px(2,j),px(1,j));cp(px(61,j),px(62,j));cp(px(61,j),px(63,j));}
+  for(let i=0;i<64;i++){cp(px(i,2),px(i,0));cp(px(i,2),px(i,1));cp(px(i,61),px(i,62));cp(px(i,61),px(i,63));}};
+ for(const t of ATILES)if(!legacy.has(t)){const [cx,cy]=TCELL(t),n=ax.getImageData(cx*64,cy*64,64,64).data;gutCell(n);for(let j=0;j<64;j++)d.set(n.subarray(j*256,j*256+256),((cy*64+j)*ATLAS+cx*64)*4);}
  /* W13c grime partners, computed straight into the upload data (no canvas round trip, so the alpha mask keeps exact RGB):
     desaturated warm-dark grime with grit and a dust lift on dark bases; alpha = fbm height mask (gutters replicate the
     edge texel). */

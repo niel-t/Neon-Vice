@@ -49,7 +49,7 @@ test('rent: old homes are rented out, late tenants pile up debt, and collecting 
       // punches hurt the tenant
       const b = g.boss, hp = b.hp; hitEnemy(b, 'fists', [1, 0], 1); o.hurt = hp - b.hp;
       // the job pays the whole debt and the kit comes back untouched
-      g.take = 0; payout(); o.after = [tenOwed(p, 0), p.wallet, JSON.stringify(kitFromPlay().kit) === kitBefore];
+      g.take = 0; o.up = econUpkeep(p); payout(); o.after = [tenOwed(p, 0), p.wallet, JSON.stringify(kitFromPlay().kit) === kitBefore];
       // moving back into a rented home throws the tenant out
       TEN_ROLL = 0; mallRent(p); o.evict = [tenOwed(p, 1) > 0]; buyHome(1); o.evict.push(tenOwed(p, 1), p.home);
       return o;
@@ -64,7 +64,8 @@ test('rent: old homes are rented out, late tenants pile up debt, and collecting 
   expect(out.swap).toBe(null);
   expect(out.hurt).toBe(1);
   expect(out.after[0]).toBe(0);
-  expect(out.after[1]).toBe(1600 + 1000);
+  // the books charge home upkeep after every job, this one too
+  expect(out.after[1]).toBe(1600 + 1000 - out.up);
   expect(out.after[2]).toBe(true);
   expect(out.evict).toEqual([true, 0, 1]);
 });

@@ -42,3 +42,14 @@ test('first load: the new renderer builds every shader before it takes over', as
   await page.waitForTimeout(3000);
   expect(await page.evaluate(() => NX.impl.renderer.info.programs.length)).toBe(warm.built);
 });
+
+// The atlas used to fill every new cell's gutters by copying 1px strips of the 1024² canvas onto itself, each copy
+// snapshotting the whole canvas: ~1.5 s before the title screen on a desktop. Only the 64 legacy cells and a few variant base-cell copies may still do that.
+test('first load: the texture atlas fills gutters without copying the big canvas onto itself', async ({ openGame }) => {
+  const page = await openGame();
+  const r = await page.evaluate(() => { const P = CanvasRenderingContext2D.prototype, d = P.drawImage; let big = 0, small = 0;
+    P.drawImage = function (src, ...a) { if (src === this.canvas) { if (src.width >= 1024) big++; else small++; } return d.call(this, src, ...a); };
+    try { makeAtlas(); } finally { P.drawImage = d; } return { big, small }; });
+  expect(r.big).toBeLessThan(100); // a few variant cells copy their base cell; the gutters used to add ~1,500 more
+  expect(r.small).toBeLessThanOrEqual(64 * 8);
+});

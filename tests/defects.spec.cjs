@@ -52,24 +52,29 @@ test('graphics: context loss stops progression, preserves saves and requires rel
   }finally{await context.close();}
 });
 
-test('models: one NPC build per render and visible pending combatants', async ({ openGame }) => {
+test('models: looks warm on level load, then at most one NPC build per render, and visible pending combatants', async ({ openGame }) => {
   const page = await openGame();
   const result = await page.evaluate(() => {
     startLevel(0);state='pause';
     const original=gl.bufferData, clock=performance.now;let count=0,now=0;
     gl.bufferData=function(target,data,usage){if(target===gl.ELEMENT_ARRAY_BUFFER&&usage===gl.STATIC_DRAW)count++;return original.call(this,target,data,usage);};
     performance.now=()=>now+=10;
-    const counts=[];
+    /* everyone drawn with a generated look: the guards plus floor NPCs such as the motel cook */
+    const counts=[],seen=new Set(),add=PS2C.add;PS2C.add=function(c,...rest){if(c&&c.look&&!c.player)seen.add(c);return add.call(this,c,...rest);};
     try {for(let i=0;i<G.enemies.length+2;i++){count=0;render();counts.push(count/2);}}
-    finally {gl.bufferData=original;performance.now=clock;}
+    finally {gl.bufferData=original;performance.now=clock;PS2C.add=add;}
     const a=makeChar(1,1,G.enemies[0].look,false),b=makeChar(2,2,G.enemies[1].look,false);
     PS2C.beginFrame();const first=PS2C.add(a,'game',1,0,null,'look'),pending=PS2C.add(b,'game',1,0,null,'look');
     const before=IBhi.n;drawChar(IBhi,b);const fallback=IBhi.n-before;
     PS2C.beginFrame();const eventual=PS2C.add(b,'game',1,0,null,'look');
-    return {counts,enemies:G.enemies.length,first,pending,fallback,eventual};
+    return {counts,enemies:G.enemies.length,lookers:seen.size,first,pending,fallback,eventual};
   });
-  expect(result.counts.every(count=>count<=1)).toBe(true);
-  expect(result.counts.reduce((a,b)=>a+b,0)).toBe(result.enemies);
+  // The first render after a level load warms the floor's looks up front inside a fixed time budget (warmLooks in models.js),
+  // so the hitch lands on the load, not mid-fight. Every render after that builds at most one.
+  expect(result.counts[0]).toBeLessThanOrEqual(result.lookers);
+  expect(result.counts.slice(1).every(count=>count<=1)).toBe(true);
+  const built=result.counts.reduce((a,b)=>a+b,0);
+  expect(built).toBeGreaterThanOrEqual(result.enemies);expect(built).toBe(result.lookers);
   expect(result.enemies).toBeGreaterThan(1);
   expect(result.first).toBe(true);expect(result.pending).toBe(false);
   expect(result.fallback).toBeGreaterThan(0);expect(result.eventual).toBe(true);
@@ -456,6 +461,8 @@ test('startup: unavailable WebGL keeps the explicit error screen after script sp
   try {
     await expect(page.locator('#err')).toHaveClass(/on/);
     await expect(page.locator('#modelWarning')).toBeHidden();
-    expect(errors).toEqual(['no webgl','no webgl']);
+    // the game core is several scripts now (C10): each stops with the same explicit error, nothing else is reported
+    expect(errors.length).toBeGreaterThanOrEqual(2);
+    expect([...new Set(errors)]).toEqual(['no webgl']);
   }finally{await context.close();}
 });

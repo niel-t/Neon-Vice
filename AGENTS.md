@@ -1,10 +1,16 @@
 # Working on Neon Vice
 
-- GitLab `gitlab/main` is authoritative: https://gitlab.com/srk7630145/neon-vice.
-  App/GitHub metadata can be stale. Do not reset to `origin/main` or rewrite shared checkouts.
-- The game uses `index.html` and ordered classic scripts `art.js`, `levels.js`,
-  `world.js`, `missions.js`, `models.js`, `renderer.js`, `weapons.js`, `ai.js`,
-    `cover.js`, `dialogue.js`, `overworld.js`, `cars.js`, `gunshop.js` and `streets.js`, then `music.js` after the inline script (order in `scripts/check.cjs`); no framework or runtime npm dependencies.
+- GitHub `main` (https://github.com/niel-t/Neon-Vice) is authoritative and GitHub Pages
+  (https://niel-t.github.io/Neon-Vice) is the live game. The old GitLab repository is a mirror
+  that is being retired; do not treat it as the source of truth. Work on a branch and open a pull request.
+- The game is `index.html` plus ordered classic scripts (no framework, no runtime npm dependencies).
+  The exact order is the `order` list in `scripts/check.cjs`; every script is also in `scripts/build.cjs`.
+  Content and engine scripts come first (`art.js`, `levels.js`, `world.js`, `missions.js`, `models.js`,
+  `renderer.js`, `weapons.js`, `ai.js`, ... and the feature files), then the game core that used to be
+  index.html's inline script: `sound.js`, `data.js`, `level.js`, `combat.js`, `update.js`, `drawchars.js`,
+  `hubs.js`, `takeover.js`, `vehicles.js`, `menu.js`, `hud.js`, `flow.js`, then `music.js`.
+  All of them share one global scope, so top-level code may only call functions from its own file or an
+  earlier one. Check scripts that slice production code by markers read it through `scripts/source.cjs`.
   Coordinate edits to shared globals. Keep broad extraction separate from save/level fixes.
 - Run `npm run check` for classic-script/data changes. Run `npm test` for gameplay,
   save, rendering, input, assembly or test-tooling changes. The all-floor integration

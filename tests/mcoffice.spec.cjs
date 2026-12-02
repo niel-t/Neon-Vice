@@ -4,6 +4,7 @@ const { test, expect } = require('./fixtures.cjs');
 // and the briefing opens from the carpet in front of his desk or from USE / a tap on him.
 const toOffice = async page => {
   await page.locator('#bStart').click();
+  await page.evaluate(() => { const p = myProg(); p.seen = p.seen || {}; p.seen.prologue = 1; }); // straight to McWey (the prologue has its own test)
   await page.locator('#bPlay').click();
   await expect.poll(() => page.evaluate(() => state === 'play' && !!G.cine && !fading)).toBe(true);
   await page.evaluate(() => { const p = myProg(); p.seen = p.seen || {}; p.seen.loan = 1; saveProg(); VISIT = { debrief: 0, next: 1, grade: 'B', take: 100, style: 'mixed' }; NEXTJOB = 0; HUBFIRST = false; });

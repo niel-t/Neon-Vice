@@ -268,6 +268,7 @@ function casHello(g){if(!g||!g.casino)return;const c=casProg(),first=c.vis<=1;ba
 /* ---------- interaction ---------- */
 function casTargets(g,t){const O=1,C=g.casino;if(!C)return;
  if(g.seatP){seatTargets(g,t,[]);return;}
+ if(typeof heistCaseTargets==='function')heistCaseTargets(g,t);
  t.push({k:'cas',fn:()=>casClub('pilar'),x:C.pilar.x,z:C.pilar.z+0.2,r:2.2,lbl:'TALK TO DOÑA PILAR · PEARL CLUB'});
  t.push({k:'cas',fn:()=>casClub('cage'),x:5.5+O,z:9.4+O,r:1.8,lbl:'THE CAGE · YOUR CARD & WINNINGS'});
  for(const tb of CAS_TABLES){const s=casSeat(tb);t.push({k:'cas',fn:()=>casSit(tb),x:s.x,z:s.z,r:1.3,lbl:'PLAY '+CAS_GAME[tb.game]+' · $'+fmt(tb.min)+'-$'+fmt(tb.max)});}

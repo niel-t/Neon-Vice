@@ -68,7 +68,16 @@ const empPlace=k=>EMP_PLACES.find(x=>x.k===k)||null;
 const empMission=x=>(x.t==='racket'?'r_':'e_')+x.k;
 const empOpen=()=>missionDone('c7');
 /* a crew is on the map once you have finished its act */
-const empActive=g=>missionDone('c'+(EMP_ACT[g]||7));
+/* KINGPIN (N3): once you are King of Miami, the Commission (New York, Chicago and what is left of Havana) comes for what you built.
+   They hold nothing and have no headquarters to hit: their heat only climbs, they raid your places, and every raid you hold is a year
+   on the throne (e.reign). Lose a place to them and you take it back like any other. */
+EMP_GANGS.commission={name:'THE COMMISSION',short:'THE COMMISSION',col:'#ffd36b',
+ look:L=>{L.jacket=hex(0x1a1a22);L.shirt=hex(0xf4efe6);L.pants=hex(0x1a1a22);L.shoes=hex(0x0a0a0c);L.tie=hex(0x8a1a1a);},
+ lt:{name:'"THE ACCOUNTANT" BRASI',weapon:'m16',hp:10,intro:'The Commission sends its best. Rifle, vest, no hurry.',dead:'THE COMMISSION\'S MAN IS DOWN',
+  look:()=>({skin:hex(0xd9a37c),jacket:hex(0x1a1a22),shirt:hex(0xf4efe6),tie:hex(0x8a1a1a),pants:hex(0x1a1a22),shoes:hex(0x0a0a0c),hair:hex(0x3a3a3a),hs:'slick',glasses:true,watch:true,bw:1.1,bd:1.05,bh:1.02})},
+ boss:{name:'THE COMMISSION',weapon:'m16',hp:20,intro:'',dead:'',look:()=>({skin:hex(0xd9a37c),jacket:hex(0x1a1a22),shirt:hex(0xf4efe6),pants:hex(0x1a1a22),shoes:hex(0x0a0a0c),hs:'slick',hair:hex(0xb0b0b0),bw:1.2,bd:1.2,bh:1.02})}};
+const EMP_REIGN=[[0,'KING OF MIAMI'],[3,'KINGPIN'],[10,'THE LAST WORD IN MIAMI']];
+const empActive=g=>g==='commission'?empFlag(myProg(),'king_miami'):missionDone('c'+(EMP_ACT[g]||7));
 const empGangs=()=>Object.keys(EMP_GANGS).filter(empActive);
 function empSave(p){p=p||myProg();const e=p.emp&&typeof p.emp==='object'?p.emp:(p.emp={});
  for(const [k,v] of [['heat',{}],['hold',{}],['raid',{}],['up',{}],['half',{}]])if(!e[k]||typeof e[k]!=='object')e[k]=v;if(!Number.isFinite(e.day))e.day=0;
@@ -89,8 +98,8 @@ const empHqOpen=h=>missionUnlocked('hq_'+h.g,missionCtx());
 const empCrewFronts=(g,p)=>EMP_FRONTS.filter(f=>!empOwns(f,p)&&empHolder(f,p)===g);
 const empCrewRackets=(g,p)=>EMP_RACKETS.filter(r=>!empOwns(r,p)&&empHolder(r,p)===g);
 function empRespect(p){p=p||myProg();return empRackets(p).length+2*empOwned(p).length+5*Object.keys(EMP_GANGS).filter(g=>empWiped(g,p)).length;}
-const empKing=p=>EMP_PLACES.every(x=>empOwns(x,p))&&Object.keys(EMP_GANGS).every(g=>empWiped(g,p));
-function empTitle(p){if(empKing(p))return 'KING OF MIAMI';const r=empRespect(p);let t=EMP_TITLES[0][1];for(const [n,s] of EMP_TITLES)if(r>=n)t=s;return t;}
+const empKing=p=>EMP_PLACES.every(x=>empOwns(x,p))&&Object.keys(EMP_GANGS).every(g=>g==='commission'||empWiped(g,p));
+function empTitle(p){if(empKing(p)){const n=empSave(p).reign|0;let t=EMP_REIGN[0][1];for(const [k,s] of EMP_REIGN)if(n>=k)t=s;return t;}const r=empRespect(p);let t=EMP_TITLES[0][1];for(const [n,s] of EMP_TITLES)if(r>=n)t=s;return t;}
 const empFrontPay=(f,p)=>Math.round(f.pay*(1+0.5*((empSave(p).up[f.k]||{}).x|0)));
 /* a place whose owner you shot pays half (p.emp.half) */
 const empPay1=(x,p)=>Math.round((x.t==='front'?empFrontPay(x,p):x.pay)*(empSave(p).half[x.k]?0.5:1));
@@ -116,7 +125,7 @@ function empPay(p){const e=empSave(p),run=empRunInfo(),cur=run&&run.f?run.f.k:nu
  for(const x of EMP_PLACES){const r=e.raid[x.k];if(!r)continue;if(!empOwns(x,p)||!EMP_GANGS[r.g]||empWiped(r.g,p)){delete e.raid[x.k];continue;}if(x.k===cur||r.d>=e.day)continue;
   delete e.raid[x.k];delete dlgObj(p,'wflags')['own_'+x.k];e.hold[x.k]=r.g;e.heat[r.g]=Math.max(0,e.heat[r.g]-15);empNote(EMP_GANGS[r.g].short+' TOOK '+x.name,'You did not come back to defend it. Take it back from the Empire map');}
  const inc=empIncome(p);if(inc>0){p.wallet+=inc;p.empTot=(p.empTot||0)+inc;empNote('YOUR EMPIRE PAID +$'+fmt(inc),empTitle(p)+' · '+empOwned(p).length+' fronts · '+empRackets(p).length+' rackets');}
- for(const g in EMP_GANGS){if(empWiped(g,p)||!empActive(g)){e.heat[g]=0;continue;}e.heat[g]=Math.max(0,e.heat[g]-8);
+ for(const g in EMP_GANGS){if(empWiped(g,p)||!empActive(g)){e.heat[g]=0;continue;}e.heat[g]=g==='commission'?Math.min(100,e.heat[g]+10):Math.max(0,e.heat[g]-8);
   if(Object.values(e.raid).some(r=>r&&r.g===g))continue;
   const mine=EMP_PLACES.filter(x=>empOwns(x,p)&&!e.raid[x.k]&&x.k!==cur);if(!mine.length)continue;
   if(empDice()>=Math.min(0.4,e.heat[g]/250))continue;
@@ -129,10 +138,10 @@ function empTaken(p,k){const e=empSave(p),m=MISSIONS[MISSION]||{};
  if(m.hq){const g=m.hq,gg=EMP_GANGS[g];for(const x of EMP_PLACES)if(!empOwns(x,p)&&(ownKey(e.hold,x.k)?e.hold[x.k]:x.gang)===g)e.hold[x.k]='none';e.heat[g]=0;
   for(const x of EMP_PLACES)if(e.raid[x.k]&&e.raid[x.k].g===g)delete e.raid[x.k];empNote(gg.name+' ARE FINISHED','Their rackets have nobody behind them now · respect +5');return empCrown(p);}
  const x=empPlace(k);if(!x)return;const r=e.raid[x.k];
- if(r){delete e.raid[x.k];e.heat[r.g]=Math.min(100,e.heat[r.g]+10);empNote('YOU HELD '+x.name,EMP_GANGS[r.g].short+' will think twice');return;}
+ if(r){delete e.raid[x.k];if(r.g==='commission'){e.reign=(e.reign|0)+1;e.heat[r.g]=Math.max(0,e.heat[r.g]-40);empNote('YOU HELD '+x.name,'The Commission backs off for now · '+e.reign+' raid'+(e.reign>1?'s':'')+' held · '+empTitle(p));return;}e.heat[r.g]=Math.min(100,e.heat[r.g]+10);empNote('YOU HELD '+x.name,EMP_GANGS[r.g].short+' will think twice');return;}
  const was=ownKey(e.hold,x.k)?e.hold[x.k]:x.gang;delete e.hold[x.k];{const j=G&&G.emj;if(j&&j.owner){if(j.ownerDead&&!j.leaned)e.half[x.k]=1;else delete e.half[x.k];}}if(EMP_GANGS[was]&&!empWiped(was,p))e.heat[was]=Math.min(100,e.heat[was]+(x.t==='front'?30:12));
  empNote(x.name+' IS YOURS','+$'+fmt(empPay1(x,p))+' after every job'+(x.t==='front'?' · buy guards before they come back':' · keep an eye on it'));empCrown(p);}
-function empCrown(p){if(empKing(p)){const w=dlgObj(p,'wflags');if(!w.king_miami){w.king_miami=1;empNote('KING OF MIAMI','The whole city is yours · everything pays 25% more');}}}
+function empCrown(p){if(empKing(p)){const w=dlgObj(p,'wflags');if(!w.king_miami){w.king_miami=1;empNote('KING OF MIAMI','The whole city is yours · everything pays 25% more');empNote('THE COMMISSION IS WATCHING','New York, Chicago and Havana want a piece. Hold what you built');}}}
 function empNews(){if(!EMP_NEWS.length)return;const n=EMP_NEWS.splice(0);let i=0;const next=()=>{if(i>=n.length)return;const b=n[i++];banner(b[0],b[1]);sfx('cash');if(i<n.length)setTimeout(next,3200);};setTimeout(next,2400);}
 /* thugs on an empire job wear their crew's colours (makeEnemy calls this before building the model) */
 function turfLook(L){const r=empRunInfo();if(!r||levelIdx!==r.base)return;delete L.torsoTile;L.apron=false;L.tee=false;EMP_GANGS[r.gang].look(L);}
@@ -163,7 +172,7 @@ function empCol(en,p){const s=empEntState(en,p);if(s==='own')return EMP_GOLD;if(
  const g=en.t==='hq'?en.h.g:empHolder(en.x,p);return g==='none'?'#9fe8a8':EMP_GANGS[g].col;}
 function openEmpire(){if(state!=='carmenu'||!empOpen())return;sfx('pick');state='empire';const E=empEntries(),p=myProg();
  let i=E.findIndex(en=>empEntState(en,p)==='raid');if(i<0)i=E.findIndex(en=>en.t==='front'&&empEntState(en,p)==='open');EMP_SEL=i>=0?i:0;show('sEmpire');renderEmpire('');}
-function closeEmpire(){if(state!=='empire')return;sfx('blip');openCarMenuForce();}
+function closeEmpire(){if(state!=='empire')return;sfx('blip');if(typeof phoneReturn==='function'&&phoneReturn())return;openCarMenuForce();}
 /* why a place is shut: the floor you have to finish first (its own, or the act that brings its crew to Miami) */
 const empLockN=en=>{const g=en.t==='hq'?en.h.g:en.x.gang,n=en.t==='hq'?en.h.need:en.x.t==='front'?en.x.need:0;return Math.max(n,EMP_ACT[g]||7);};
 const empLockTxt=n=>'FINISH '+LEVELS[n].name+' FIRST';
@@ -186,13 +195,13 @@ function empCard(en,i,p){const s=empEntState(en,p),sel=i===EMP_SEL?' sel':'',btn
 function renderEmpire(msg){const p=myProg(),E=empEntries(),inc=empIncome(p);
  $('emWallet').textContent='$'+fmt(p.wallet);$('emInc').innerHTML=inc?'+$'+fmt(inc)+' A JOB'+(p.empTot?'<span class="emCnt"> · EARNED $'+fmt(p.empTot)+'</span>':''):'NOTHING PAYS YOU YET';
  $('emSub').innerHTML=empTitle(p)+' · RESPECT '+empRespect(p)+'<span class="emCnt"> · '+empOwned(p).length+'/'+EMP_FRONTS.length+' FRONTS · '+empRackets(p).length+'/'+EMP_RACKETS.length+' RACKETS</span>';
- let h='<div class="emH">RIVAL CREWS</div>',lastD=null;
+ let h=(typeof econBribeHTML==='function'?econBribeHTML(p):'')+'<div class="emH">RIVAL CREWS</div>',lastD=null;
  E.forEach((en,i)=>{if(en.d&&en.d!==lastD){lastD=en.d;const all=E.filter(q=>q.d===en.d),own=all.filter(q=>empEntState(q,p)==='own').length;h+=`<div class="emH">${EMP_DIST[en.d]} <span>${own}/${all.length}${empDistOwned(en.d,p)?' · YOURS +25%':''}</span></div>`;}h+=empCard(en,i,p);});
  $('emList').innerHTML=h;$('emMsg').textContent=msg||'';drawEmpMap();empAnim();
  const el=$('emList').querySelector('.emC.sel');if(el&&el.scrollIntoView)try{el.scrollIntoView({block:'nearest'});}catch(e){}}
 function empSelect(i){const n=empEntries().length;EMP_SEL=(i+n)%n;sfx('blip');renderEmpire('');}
 /* the act buttons: go (drive over and take it / defend it), hq, g/x upgrades on a front */
-function empAct(i,act){if(state!=='empire'||fading)return;const en=empEntries()[i];if(!en)return;const p=myProg(),s=empEntState(en,p);EMP_SEL=i;
+function empAct(i,act){if(state!=='empire'||fading)return;if(act==='bribe'){const m=econBribe();return renderEmpire(m);}const en=empEntries()[i];if(!en)return;const p=myProg(),s=empEntState(en,p);EMP_SEL=i;
  if(en.t==='front'&&(act==='g'||act==='x')){const res=empUpgrade(en.x.k,act);sfx(res==='ok'?'cash':'blip');
   return renderEmpire(res==='ok'?(act==='g'?'More guards on '+en.x.name+'. Raids fail more often.':en.x.name+' is bigger now and pays $'+fmt(empFrontPay(en.x,p))+' a job.'):res==='poor'?'Not enough cash.':res==='max'?'Nothing more to buy there.':'');}
  if(s==='lock'||s==='wiped'||s==='own'){sfx('blip');return renderEmpire(s==='own'?'Already yours.':s==='wiped'?'They are finished.':'Not yet.');}
@@ -201,7 +210,7 @@ function empAct(i,act){if(state!=='empire'||fading)return;const en=empEntries()[
 function empPrimary(i){const en=empEntries()[i];if(!en)return;const s=empEntState(en);if(en.t==='front'&&s==='own')return empAct(i,'g');empAct(i,en.t==='hq'?'hq':'go');}
 function empKey(e){const c=e.code;if(c==='Escape'||c==='Backspace'||c==='KeyE'){closeEmpire();return;}
  if(c==='ArrowUp'||c==='ArrowLeft'||c==='KeyW'||c==='KeyA')empSelect(EMP_SEL-1);else if(c==='ArrowDown'||c==='ArrowRight'||c==='KeyS')empSelect(EMP_SEL+1);
- else if(c==='Enter'||c==='Space')empPrimary(EMP_SEL);else if(c==='KeyG')empAct(EMP_SEL,'g');else if(c==='KeyX'||c==='KeyD')empAct(EMP_SEL,'x');}
+ else if(c==='Enter'||c==='Space')empPrimary(EMP_SEL);else if(c==='KeyG')empAct(EMP_SEL,'g');else if(c==='KeyX'||c==='KeyD')empAct(EMP_SEL,'x');else if(c==='KeyP')empAct(-1,'bribe');}
 function empPad(dir){if(pdown(1)||pdown(8)){closeEmpire();return;}if(pdown(12)||dir<0)empSelect(EMP_SEL-1);else if(pdown(13)||dir>0)empSelect(EMP_SEL+1);else if(pdown(0))empPrimary(EMP_SEL);
  else if(pdown(3))empAct(EMP_SEL,'x');}
 
