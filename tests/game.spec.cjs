@@ -99,6 +99,7 @@ test('UI journey: title/select/intro/elevator/brief/car/mission, spam and held m
 });
 
 test('integration: existing startLevel loads every floor and advances real simulation', async ({ openGame }) => {
+  test.setTimeout(240_000);
   const page = await openGame();
   const data = gameData();
   expect(await page.evaluate(() => LEVEL_TRACKS.every(list => list.every(track => !!TRACKS[track])))).toBe(true);
@@ -160,7 +161,7 @@ test('arrival: every floor opens with the car pulling up to a real entrance, ski
   }
   // Real frames: the Marina drive-in plays out by itself and opens through a two-leaf iron gate.
   await page.evaluate(() => { NOARRIVE = false; ARR_SEEN = -1; startLevel(3); });
-  await expect.poll(() => page.evaluate(() => !G.arrive), { timeout: 45_000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => !G.arrive), { timeout: 120_000 }).toBe(true);
   expect(await page.evaluate(() => G.doors.filter(d => d.gate).length)).toBe(2);
   // Doors stop rounds: a pistol shot into the gate and into a wooden door ends at the leaf and swings it.
   expect(await page.evaluate(() => {

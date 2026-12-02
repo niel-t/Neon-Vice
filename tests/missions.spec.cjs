@@ -115,7 +115,7 @@ test('missions: after a job, leaving home by the door goes to McWey for the debr
         startLevel(NEXTJOB);
         if (G.stageManaged) { enterStage('stair', 'bottom'); enterStage('pent', 'stairs'); } // floor 2 finishes in the penthouse
         for (const e of G.enemies) e.alive = false;
-        finishLevel(); pendingPerks = 0; $('bNextLvl').click();
+        finishLevel(); pendingPerks = 0; fading = false; $('bNextLvl').click(); // a real fade from the level start can still be running on a slow machine
         const home = HUBMODE;
         onHubTrigger('leave');
         // the door asks where to; McWey still insists here (first meeting, then a new act), so the job button sends you to him

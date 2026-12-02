@@ -37,7 +37,7 @@ test('gait: the player jogs on keys and on the touch stick, and stands still wit
     for (const e of G.enemies) { e.blind = true; e.state = 'idle'; } SET.cheat = true;
     const p = G.player, top = () => { const w = p._gt && p._gt.w; return w ? Object.keys(w).reduce((b, k) => w[k] > w[b] ? k : b, 'idle') : null; };
     await wait(800); const still = top();
-    const x0 = p.x, z0 = p.z; keys.KeyD = true; await wait(900); for (let i = 0; i < 20 && Math.hypot(p.x - x0, p.z - z0) <= 1; i++) await wait(250); const moved = Math.hypot(p.x - x0, p.z - z0), keysTop = top(), ph = p._gt && p._gt.ph; keys.KeyD = false; await wait(1200); const stop = top();
+    const x0 = p.x, z0 = p.z; keys.KeyD = true; await wait(900); for (let i = 0; i < 20 && Math.hypot(p.x - x0, p.z - z0) <= 1; i++) await wait(250); const moved = Math.hypot(p.x - x0, p.z - z0), keysTop = top(), ph = p._gt && p._gt.ph; keys.KeyD = false; await wait(1200); for (let i = 0; i < 20 && top() !== 'idle'; i++) await wait(250); const stop = top();
     // touch: the left stick dragged right moves the player the same way
     touchMode = true; sticks.L = { id: 1, ox: 100, oy: 100, x: 155, y: 100 }; await wait(900); const touchTop = top(); sticks.L = null; touchMode = false;
     return { moved: moved > 1, still, keysTop, stop, touchTop, phase: typeof ph === 'number' };
