@@ -239,7 +239,7 @@ export function create(N,oldGL){
   const ls=o.lights||[];for(let i=0;i<points.length;i++){const p=points[i],l=ls[i];if(!l){p.intensity=0;continue;}p.position.set(l.x,l.y,l.z);p.color.setRGB(Math.min(l.c[0],1),Math.min(l.c[1],1),Math.min(l.c[2],1),THREE.SRGBColorSpace);
    p.intensity=LOOK.pointLight*Math.max(1,l.c[0],l.c[1],l.c[2]);p.distance=l.r*1.35;}
   const atlas=texOf(o.atlasTex,true);if(!atlas)return;for(const m of [mStatic,mDecal,mPool,mDyn,mGlass,mFix,mOver,mHi,mLo])if(m.material.map!==atlas){m.material.map=atlas;m.material.needsUpdate=true;}
-  syncBatch(mStatic,G.staticB,true);syncBatch(mDecal,G.decalB,true);syncBatch(mPool,o.poolB,false);syncBatch(mDyn,o.dynB,false);syncBatch(mGlass,o.glassB,false);syncBatch(mFix,G.def&&G.def.hub&&G.fixB&&G.fixB.buf?G.fixB:null,true);syncBatch(mOver,o.ovB,false);
+  syncBatch(mStatic,G.staticB,true);syncBatch(mDecal,G.decalB,true);syncBatch(mPool,o.poolB,false);syncBatch(mDyn,o.dynB,false);syncBatch(mGlass,o.glassB,false);syncBatch(mFix,G.def&&(G.def.hub||G.invHome)&&G.fixB&&G.fixB.buf?G.fixB:null,true);syncBatch(mOver,o.ovB,false);
   syncInst(mHi,o.IBhi);syncInst(mLo,o.IBlo);syncChars();
   N._ground.position.y=G.up2?-3.5:G.lowGround?-3.55:-0.03;N._ground.position.x=Math.round(o.tgt[0]/2)*2;N._ground.position.z=Math.round(o.tgt[2]/2)*2;
   film.uniforms.t.value=o.time%10;film.uniforms.grain.value=o.grain||0;const fl=Math.min(Math.max(G.flash||0,0),0.7),fc=G.flashC||[0,0,0];film.uniforms.flash.value.set(fc[0],fc[1],fc[2],fl);
