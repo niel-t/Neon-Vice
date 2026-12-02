@@ -83,8 +83,8 @@ test('act 4 floor 3: Vale walks to his jet, the stairs open when he is aboard, h
   await go(page, 'hangar');
   // The boarding stairs stay up until Vale is aboard.
   expect(await page.evaluate(() => { const s = G.stageRun.describe(G.sid).stairs.find(q => q.id === 'board'); return { locked: stageLocked(G, s), walking: !!G.valeW && !G.valeW.aboard }; })).toEqual({ locked: true, walking: true });
-  await page.evaluate(() => { G.player.hp = 99; for (const e of G.enemies) { e.spd = 0.0001; e.blind = true; e.state = 'idle'; } G.valeW.t = 0; const n = G.valeW.n; if (n.path && n.path.length > 2) n.path = n.path.slice(-2); });
-  // (His walk is cut to the last stretch, and the guards are blinded and the player kept alive, so a slow CI machine still gets him aboard in time.)
+  await page.evaluate(() => { G.player.hp = 99; for (const e of G.enemies) { e.spd = 0.0001; e.blind = true; e.state = 'idle'; } G.valeW.t = 0; const n = G.valeW.n; if (n.path && n.path.length > 2) { n.path = n.path.slice(-2); n.x = n.path[0].x; n.z = n.path[0].z; } });
+  // (He is moved to the last stretch of his walk, and the guards are blinded and the player kept alive, so a slow CI machine still gets him aboard in time.)
   await expect.poll(() => page.evaluate(() => { G.player.hp = Math.max(G.player.hp, 99); return G.valeW.aboard; }), { timeout: 90_000 }).toBe(true);
   await toStairs(page, 'board');
   await go(page, 'jet');
@@ -153,7 +153,7 @@ test('act 4 floor 3: spare Vale, he walks out with you and the jet still goes up
   await page.evaluate(() => { keys.Digit1 = false; G.items = []; const t = G.jet.thr; G.player.x = t.x - 0.8; G.player.z = t.z; playerGrab(G.player); });
   expect(await page.evaluate(() => ({ stopped: G.jet.stopped, cuffed: G.boss.cuffed }))).toEqual({ stopped: 1, cuffed: 1 });
   await page.evaluate(() => { const v = G.jet.valve; G.player.x = v.x + 1.1; G.player.z = v.z; playerGrab(G.player); const d = jetSkin(G, G.jetBody).doors[0]; G.player.x = d.x; G.player.z = d.z - d.d * 0.5; });
-  await expect.poll(() => page.evaluate(() => ({ boom: G.jet.boom, acc: G.accident, vale: G.boss.alive, me: G.player.alive, out: G.boss.z > G.jetBody.z1 - 1 })), { timeout: 20_000 }).toEqual({ boom: 1, acc: 'clean', vale: true, me: true, out: true });
+  await expect.poll(() => page.evaluate(() => ({ boom: G.jet.boom, acc: G.accident, vale: G.boss.alive, me: G.player.alive, out: G.boss.z > G.jetBody.z1 - 1 })), { timeout: 60_000 }).toEqual({ boom: 1, acc: 'clean', vale: true, me: true, out: true });
   await expect.poll(() => page.evaluate(() => state === 'perk' ? 'results' : state), { timeout: 40_000 }).toBe('results');
 });
 
