@@ -163,7 +163,7 @@ function empCol(en,p){const s=empEntState(en,p);if(s==='own')return EMP_GOLD;if(
  const g=en.t==='hq'?en.h.g:empHolder(en.x,p);return g==='none'?'#9fe8a8':EMP_GANGS[g].col;}
 function openEmpire(){if(state!=='carmenu'||!empOpen())return;sfx('pick');state='empire';const E=empEntries(),p=myProg();
  let i=E.findIndex(en=>empEntState(en,p)==='raid');if(i<0)i=E.findIndex(en=>en.t==='front'&&empEntState(en,p)==='open');EMP_SEL=i>=0?i:0;show('sEmpire');renderEmpire('');}
-function closeEmpire(){if(state!=='empire')return;sfx('blip');openCarMenuForce();}
+function closeEmpire(){if(state!=='empire')return;sfx('blip');if(typeof phoneReturn==='function'&&phoneReturn())return;openCarMenuForce();}
 /* why a place is shut: the floor you have to finish first (its own, or the act that brings its crew to Miami) */
 const empLockN=en=>{const g=en.t==='hq'?en.h.g:en.x.gang,n=en.t==='hq'?en.h.need:en.x.t==='front'?en.x.need:0;return Math.max(n,EMP_ACT[g]||7);};
 const empLockTxt=n=>'FINISH '+LEVELS[n].name+' FIRST';
@@ -186,13 +186,13 @@ function empCard(en,i,p){const s=empEntState(en,p),sel=i===EMP_SEL?' sel':'',btn
 function renderEmpire(msg){const p=myProg(),E=empEntries(),inc=empIncome(p);
  $('emWallet').textContent='$'+fmt(p.wallet);$('emInc').innerHTML=inc?'+$'+fmt(inc)+' A JOB'+(p.empTot?'<span class="emCnt"> · EARNED $'+fmt(p.empTot)+'</span>':''):'NOTHING PAYS YOU YET';
  $('emSub').innerHTML=empTitle(p)+' · RESPECT '+empRespect(p)+'<span class="emCnt"> · '+empOwned(p).length+'/'+EMP_FRONTS.length+' FRONTS · '+empRackets(p).length+'/'+EMP_RACKETS.length+' RACKETS</span>';
- let h='<div class="emH">RIVAL CREWS</div>',lastD=null;
+ let h=(typeof econBribeHTML==='function'?econBribeHTML(p):'')+'<div class="emH">RIVAL CREWS</div>',lastD=null;
  E.forEach((en,i)=>{if(en.d&&en.d!==lastD){lastD=en.d;const all=E.filter(q=>q.d===en.d),own=all.filter(q=>empEntState(q,p)==='own').length;h+=`<div class="emH">${EMP_DIST[en.d]} <span>${own}/${all.length}${empDistOwned(en.d,p)?' · YOURS +25%':''}</span></div>`;}h+=empCard(en,i,p);});
  $('emList').innerHTML=h;$('emMsg').textContent=msg||'';drawEmpMap();empAnim();
  const el=$('emList').querySelector('.emC.sel');if(el&&el.scrollIntoView)try{el.scrollIntoView({block:'nearest'});}catch(e){}}
 function empSelect(i){const n=empEntries().length;EMP_SEL=(i+n)%n;sfx('blip');renderEmpire('');}
 /* the act buttons: go (drive over and take it / defend it), hq, g/x upgrades on a front */
-function empAct(i,act){if(state!=='empire'||fading)return;const en=empEntries()[i];if(!en)return;const p=myProg(),s=empEntState(en,p);EMP_SEL=i;
+function empAct(i,act){if(state!=='empire'||fading)return;if(act==='bribe'){const m=econBribe();return renderEmpire(m);}const en=empEntries()[i];if(!en)return;const p=myProg(),s=empEntState(en,p);EMP_SEL=i;
  if(en.t==='front'&&(act==='g'||act==='x')){const res=empUpgrade(en.x.k,act);sfx(res==='ok'?'cash':'blip');
   return renderEmpire(res==='ok'?(act==='g'?'More guards on '+en.x.name+'. Raids fail more often.':en.x.name+' is bigger now and pays $'+fmt(empFrontPay(en.x,p))+' a job.'):res==='poor'?'Not enough cash.':res==='max'?'Nothing more to buy there.':'');}
  if(s==='lock'||s==='wiped'||s==='own'){sfx('blip');return renderEmpire(s==='own'?'Already yours.':s==='wiped'?'They are finished.':'Not yet.');}
@@ -201,7 +201,7 @@ function empAct(i,act){if(state!=='empire'||fading)return;const en=empEntries()[
 function empPrimary(i){const en=empEntries()[i];if(!en)return;const s=empEntState(en);if(en.t==='front'&&s==='own')return empAct(i,'g');empAct(i,en.t==='hq'?'hq':'go');}
 function empKey(e){const c=e.code;if(c==='Escape'||c==='Backspace'||c==='KeyE'){closeEmpire();return;}
  if(c==='ArrowUp'||c==='ArrowLeft'||c==='KeyW'||c==='KeyA')empSelect(EMP_SEL-1);else if(c==='ArrowDown'||c==='ArrowRight'||c==='KeyS')empSelect(EMP_SEL+1);
- else if(c==='Enter'||c==='Space')empPrimary(EMP_SEL);else if(c==='KeyG')empAct(EMP_SEL,'g');else if(c==='KeyX'||c==='KeyD')empAct(EMP_SEL,'x');}
+ else if(c==='Enter'||c==='Space')empPrimary(EMP_SEL);else if(c==='KeyG')empAct(EMP_SEL,'g');else if(c==='KeyX'||c==='KeyD')empAct(EMP_SEL,'x');else if(c==='KeyP')empAct(-1,'bribe');}
 function empPad(dir){if(pdown(1)||pdown(8)){closeEmpire();return;}if(pdown(12)||dir<0)empSelect(EMP_SEL-1);else if(pdown(13)||dir>0)empSelect(EMP_SEL+1);else if(pdown(0))empPrimary(EMP_SEL);
  else if(pdown(3))empAct(EMP_SEL,'x');}
 
