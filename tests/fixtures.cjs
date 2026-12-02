@@ -12,7 +12,7 @@ const test = base.extend({
   artifactURL: [async ({}, use) => {
     const assets = new Map(files.map(file => [`/${file}`, readFileSync(resolve(__dirname, '..', 'public', file))]));
     const server = createServer((req, res) => {
-      const path = req.url === '/' ? '/index.html' : req.url;
+      const url = req.url.split('?')[0], path = url === '/' ? '/index.html' : url;
       if (!assets.has(path)) {
         res.writeHead(404).end();
         return;
