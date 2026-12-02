@@ -1068,7 +1068,7 @@ function talkMcWey(){if(briefBuilt&&briefKey!==mcHaul()+'|'+briefAct())briefBuil
  $('brQuote').textContent='"'+(vi.next==='end'?RUNEND.quote:MC_QUOTE[vi.next])+'"';
  $('bGo').innerHTML=(vi.next==='end'?'TAKE THE GOLD':'TAKE THE JOB: '+LEVELS[vi.next].name)+'<span class="padhint"> (A)</span>';
  /* McWey's other work: unlocked non-campaign jobs, offered next to the campaign job */
- const ctx=missionCtx(),KL={bonus:'BONUS',story:'STORY',side:'ERRAND'};$('dlJobs').innerHTML=vi.next==='end'?'':extraIds().filter(id=>MISSIONS[id].kind!=='empire'&&MISSIONS[id].kind!=='tenant'&&MISSIONS[id].kind!=='heist'&&MISSIONS[id].kind!=='invasion'&&missionUnlocked(id,ctx)).map(id=>`<button class="btn alt sm" data-mid="${id}">${KL[MISSIONS[id].kind]||'JOB'}: ${missionName(id)}${missionDone(id)?' \u2713':''}</button>`).join('');$('dlNeg').innerHTML=mcNegBtn();
+ const ctx=missionCtx(),KL={bonus:'BONUS',story:'STORY',side:'ERRAND'};$('dlJobs').innerHTML=vi.next==='end'?'':extraIds().filter(id=>MISSIONS[id].kind!=='empire'&&MISSIONS[id].kind!=='tenant'&&MISSIONS[id].kind!=='heist'&&MISSIONS[id].kind!=='invasion'&&MISSIONS[id].kind!=='prologue'&&missionUnlocked(id,ctx)).map(id=>`<button class="btn alt sm" data-mid="${id}">${KL[MISSIONS[id].kind]||'JOB'}: ${missionName(id)}${missionDone(id)?' \u2713':''}</button>`).join('');$('dlNeg').innerHTML=mcNegBtn();
  CHAT.tm=setTimeout(chatNext,500);}
 /* ---- renegotiating McWey's cut: once per finished job, at any visit. The odds rest on the pitch, the last grade and how much he likes you;
    asking at every visit wears him out, and the hard pitch costs you when it fails. MC_ROLL (tests) fixes the dice. ---- */

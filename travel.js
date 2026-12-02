@@ -59,7 +59,7 @@ function tmapInit(){if(TMAP_READY)return;TMAP_READY=true;const m=$('cmMap');m.in
  m.addEventListener('click',e=>{const b=e.target.closest('.cmPin');if(b&&b._arm){b._arm=false;e.stopPropagation();e.preventDefault();tmapSelect(b.id,true);}},true);
  $('bCarGo').onclick=()=>{if(state==='carmenu'&&tmapVis(TMAP_SEL))$(TMAP_SEL).click();};}
 /* lay the pins out and refresh the card; called by openCarMenu after it set every button's label and visibility */
-function tmapRefresh(){tmapInit();{const cb=$('bCarCasino');if(cb)cb.style.display=G&&G.def===HUBS.casino?'none':'';}
+function tmapRefresh(){tmapInit();{const cb=$('bCarCasino');if(cb)cb.style.display=G&&G.def===HUBS.casino||typeof proLocked==='function'&&proLocked('bCarCasino')?'none':'';}
  for(const id of TMAP_PINS){const b=$(id),q=tmapPos(id);b.style.left=(q.x/1.6)+'%';b.style.top=q.y+'%';b.style.setProperty('--pc',q.col);b.dataset.area=q.area;}
  const h=tmapHere(),hm=$('cmHere');if(h){hm.style.display='';hm.style.left=(h.x/1.6)+'%';hm.style.top=h.y+'%';hm.classList.toggle('lft',h.x<26);hm.classList.toggle('rgt',h.x>134);}else hm.style.display='none';
  requestAnimationFrame(tmapFit);

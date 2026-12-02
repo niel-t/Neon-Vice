@@ -41,6 +41,8 @@ test('UI journey: title/select/intro/elevator/brief/car/mission, spam and held m
   const page = await openGame();
   await page.locator('#bStart').click();
   await expect.poll(() => page.evaluate(() => state)).toBe('select');
+  // this journey starts at McWey's drive-in; the prologue a brand-new operator plays first has its own test (prologue.spec)
+  await page.evaluate(() => { const p = myProg(); p.seen = p.seen || {}; p.seen.prologue = 1; });
   await page.locator('#bPlay').click();
   await expect.poll(() => page.evaluate(() => state === 'play' && !!G.cine && !fading)).toBe(true);
   for (let i = 0; i < 6; i++) await page.keyboard.press('Space');

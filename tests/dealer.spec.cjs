@@ -2,7 +2,7 @@ const { test, expect } = require('./fixtures.cjs');
 
 // Victory Motors: the car dealership is Vic's showroom in the Biscayne Galleria mall, a drive-in stop on the car menu, the only place that sells cars,
 // and its upgrades (PROG[id].carx) dress and tune whatever you drive.
-const setup = () => { selIdx = 2; sessionReset(Math.min(JOBS.sel, JOBS.top)); const p = myProg(); arm(); p.wallet = 200000; };
+const setup = () => { selIdx = 2; sessionReset(Math.min(JOBS.sel, JOBS.top)); const p = myProg(); arm(); p.wallet = 200000; JOBS.top = Math.max(JOBS.top, 4); }; // the Galleria opens after floor 2 (prologue.js)
 
 test('dealer: drive to the mall, meet Vic in Victory Motors, buy a car and upgrades, and they stick', async ({ openGame }) => {
   const page = await openGame();
