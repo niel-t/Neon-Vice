@@ -39,6 +39,7 @@ Keep both presenters for now and treat C11 as a direction, not a rewrite:
 
 - Keep the rule that features draw only through the shared batches (never straight to Three or to GL). That is
   what keeps the cost of two presenters low.
-- Next step when wanted: offer NEW graphics to phones as an opt-in test with an automatic fall-back to classic
-  if a black frame is detected, and collect a week of reports before switching the phone default.
+- Done 2026-12-02 (Tristan's pick): phones now get NEW graphics as a trial. A watchdog in `gfxnext.js` reads a
+  few pixels once a second; three black frames in a row switch to classic for good on that device. Collect a week
+  of reports (`localStorage.nvblack`) before calling phones done.
 - Only after phones run Next cleanly: port the menu scene, then decide on RETRO/ENHANCED, then remove classic.

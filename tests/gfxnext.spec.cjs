@@ -34,3 +34,23 @@ test('gfx next: the opt-in Three.js renderer is the default, draws gameplay, han
   await expect.poll(() => classic.evaluate(() => typeof NX !== 'undefined' && NX === null && typeof syncSetBtns === 'function' && (syncSetBtns(), true))).toBe(true);
   expect(await label()).toBe('GRAPHICS: ENHANCED');
 });
+
+// Phones get the new renderer as a trial (Tristan, 2026-12-02): a black picture switches the game back to classic and remembers it.
+test('gfx next: phones try the new renderer, and black frames send them back to classic for good', async ({ openGame }) => {
+  test.setTimeout(240_000);
+  const page = await openGame({ nvgfx: undefined });
+  await page.addInitScript(() => { const mm = window.matchMedia.bind(window); window.matchMedia = q => /coarse/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} } : mm(q); });
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => typeof NX !== 'undefined' && !!NX && typeof startLevel === 'function')).toBe(true);
+  expect(await page.evaluate(() => [NX.on, NX.trial])).toEqual([true, true]);
+  await expect.poll(() => page.evaluate(() => NX.ready || NX.failed), { timeout: 30_000 }).toBe(true);
+  await page.evaluate(() => startLevel(0));
+  await expect.poll(() => page.evaluate(() => NX.live && NX.frames > 3), { timeout: 150_000 }).toBe(true);
+  // a real frame is not dark
+  expect(await page.evaluate(() => NX.dark)).toBe(0);
+  // the picture goes black: three seconds later the classic renderer is back, and this browser stays on it
+  await page.evaluate(() => { NX.peek = () => 0; });
+  await expect.poll(() => page.evaluate(() => NX.failed), { timeout: 30_000 }).toBe(true);
+  expect(await page.evaluate(() => ({ live: NX.live, blackout: NX.blackout, gfx: localStorage.getItem('nvgfx'), shown: getComputedStyle(document.getElementById('glnext')).display,
+    classic: getComputedStyle(document.getElementById('gl')).visibility }))).toEqual({ live: false, blackout: true, gfx: 'old', shown: 'none', classic: 'visible' });
+});
