@@ -17,6 +17,7 @@ function phoneRender(msg){const p=myProg(),b=phoneBooks(p),$m=n=>(n<0?'-$':'$')+
   row('RENT A JOB','+'+$m(b.rent))+(b.emp?row('EMPIRE A JOB','+'+$m(b.emp)):'')+(b.up?row('UPKEEP A JOB','-'+$m(b.up),'#ff8a95'):'')+row('AFTER EVERY JOB',(b.net>=0?'+':'')+$m(b.net),b.net>=0?'#ffd36b':'#ff8a95')+
   row('RENT SO FAR',$m(b.tot.rent))+(b.tot.emp?row('EMPIRE SO FAR',$m(b.tot.emp)):'')+(b.tot.up?row('UPKEEP SO FAR','-'+$m(b.tot.up)):'')+(b.tot.bribe?row('METRO-DADE SO FAR','-'+$m(b.tot.bribe)):'')+(b.tot.casino?row('CASINO SO FAR',$m(b.tot.casino),b.tot.casino>=0?'':'#ff8a95'):'');
  $('phEmpire').style.display=typeof empOpen==='function'&&empOpen()?'':'none';
+ $('phHeist').style.display=typeof heistOpen==='function'&&heistOpen()?'':'none';
  $('phHome').style.display=G&&G.home!=null?'':'none';
  $('phMsg').textContent=msg||'';}
 function openPhone(){if(!phoneOK()||(state!=='pause'&&state!=='play'))return false;phoneFrom=state;sfx('ring');state='phone';show('sPhone');phoneRender('');return true;}
@@ -26,10 +27,11 @@ function phoneApp(k){if(state!=='phone'||(typeof fading!=='undefined'&&fading))r
  if(k==='stocks'){PHONE_RET=true;state='carmenu';openStocks();return;}
  if(k==='empire'){if(!empOpen())return phoneRender('The Empire opens after the Royal Flush.');PHONE_RET=true;state='carmenu';openEmpire();return;}
  if(k==='nine'){sfx('ring');state='play';show(null);SHOP_REMOTE=true;openShop();return;}
+ if(k==='heist'){if(typeof openHeist!=='function')return;openHeist();return;}
  if(k==='home'){if(!(G&&G.home!=null))return phoneRender('The home phone only works at home.');state='play';show(null);openStore('home');return;}}
 /* closeStocks / closeEmpire call this first: true when it took them back to the phone */
 function phoneReturn(){if(!PHONE_RET)return false;PHONE_RET=false;state='phone';show('sPhone');phoneRender('');return true;}
 
 (function phoneWire(){if(typeof document==='undefined'||!document.getElementById('sPhone'))return;
  document.getElementById('bPhone').onclick=()=>openPhone();document.getElementById('phBack').onclick=()=>closePhone();
- for(const [id,k] of [['phStocks','stocks'],['phEmpire','empire'],['phNine','nine'],['phHome','home']])document.getElementById(id).onclick=()=>phoneApp(k);})();
+ for(const [id,k] of [['phStocks','stocks'],['phEmpire','empire'],['phNine','nine'],['phHome','home'],['phHeist','heist']])document.getElementById(id).onclick=()=>phoneApp(k);})();

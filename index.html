@@ -30,6 +30,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
 .btn.alt{background:#24123a;box-shadow:4px 4px 0 #ff2d95}
 .btn.sm{min-width:0;padding:10px 14px}
 #sPhone{overflow-y:auto}.phBrick{background:linear-gradient(#2a2a30,#141418);border:3px solid #55555f;border-radius:18px;padding:12px 18px 16px;max-width:min(560px,94vw);box-shadow:0 0 0 3px #0a0a0c,0 8px 30px rgba(0,0,0,.6);position:relative}.phAnt{position:absolute;right:28px;top:-34px;width:10px;height:34px;background:#3a3a42;border-radius:4px 4px 0 0}.phKv{background:#9fb88a;color:#1a2a14;border:3px inset #6f8460;border-radius:6px;padding:8px 10px;font-family:VT323,monospace;font-size:clamp(14px,2.4vw,19px)}.phKv b{color:#0f1f0a!important}.phApps .btn{width:100%}
+#sHeist{overflow-y:auto}.hsWrap{max-width:min(860px,96vw);width:100%}.hsHead{font-family:'Press Start 2P',monospace;color:#ffd36b;font-size:clamp(11px,2vw,16px);display:flex;justify-content:space-between;gap:10px;margin:4px 0 8px}.hsHead span{color:#7dff9a}.hsStep{font-family:VT323,monospace;font-size:clamp(16px,2.6vw,21px);color:#f3e6ff;margin:8px 0 2px;text-align:left}.hsStep b{color:#ff2d95}.hsStep.ok{color:#7dff9a}.hsRow{display:flex;flex-wrap:wrap;justify-content:center}.hsRow .scard{min-height:96px;width:min(250px,42vw)}
 #sSave{overflow-y:auto;justify-content:flex-start;padding:16px}.svBox{width:min(640px,92vw);font:12px monospace;background:#120818;color:#e8d8ff;border:1px solid #ff2d95;padding:6px;margin:6px 0;resize:vertical;word-break:break-all}
 .hint{font-size:clamp(15px,2.6vw,20px);color:#e9c7ff;line-height:1.3;margin-top:14px;max-width:720px}
 .blink{animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:0}}
@@ -247,9 +248,11 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
   <button class="btn alt" id="bQuit">QUIT TO MENU<span class="padhint"> (Y)</span></button><button class="btn" id="bSetBack" style="display:none">BACK<span class="kbhint"> (ESC)</span><span class="padhint"> (B)</span></button></div></div>
 <div id="sPhone" class="screen dim"><div class="phBrick"><div class="phAnt"></div><div class="logo2" style="font-size:clamp(14px,3vw,22px)">YOUR PHONE</div>
   <div class="kv phKv" id="phBooks"></div>
-  <div class="col phApps"><button class="btn alt" id="phStocks">CALL CHIP &middot; THE EXCHANGE</button><button class="btn alt" id="phEmpire">THE EMPIRE</button><button class="btn alt" id="phNine">CALL NINE &middot; GUNS DELIVERED</button><button class="btn alt" id="phHome">HOME PHONE &middot; PARTY, DECOR, TENANTS</button></div>
+  <div class="col phApps"><button class="btn alt" id="phStocks">CALL CHIP &middot; THE EXCHANGE</button><button class="btn alt" id="phEmpire">THE EMPIRE</button><button class="btn alt" id="phNine">CALL NINE &middot; GUNS DELIVERED</button><button class="btn alt" id="phHeist">HEISTS &middot; THE LA PERLA JOB</button><button class="btn alt" id="phHome">HOME PHONE &middot; PARTY, DECOR, TENANTS</button></div>
   <div class="hint" id="phMsg" role="status"></div>
   <button class="btn" id="phBack">HANG UP<span class="kbhint"> (ESC)</span></button></div></div>
+<div id="sHeist" class="screen dim"><div class="hsWrap"><div id="hsBody"></div><div class="hint" id="hsMsg" role="status"></div>
+  <div class="row"><button class="btn" id="hsGo">PULL THE JOB</button><button class="btn alt" id="hsBack">BACK<span class="kbhint"> (ESC)</span></button></div></div></div>
 <div id="sTouch" class="screen dim"><div class="logo2">TOUCH CONTROLS</div>
   <div class="hint" style="max-width:640px">For playing on a phone or tablet. Changes apply straight away.</div>
   <div class="col" style="margin-top:8px"><button class="btn alt" id="tsSize"></button><button class="btn alt" id="tsLeft"></button><button class="btn alt" id="tsAssist"></button><button class="btn alt" id="tsFixed"></button><button class="btn alt" id="tsBuzz"></button>
@@ -397,6 +400,7 @@ const TRS=(x,y,z,ry,sx,sy,sz)=>A.mul(A.mul(A.T(x,y,z),A.RY(ry)),A.S(sx,sy,sz));
 <script src="touchset.js"></script>
 <script src="economy.js"></script>
 <script src="phone.js"></script>
+<script src="heist.js"></script>
 <script>
 'use strict';
 /* W2f dev gate (not shipped to players): ?planplay=motel|penthouse registers a plan-stage preview errand on the job list */
@@ -846,7 +850,7 @@ function drawStash(B,g){const q=g.stash;if(!q||q.got||!g.player)return;const d=M
  B.box(TRS(q.x,y,q.z,a,0.34,0.05,0.22),[0.1,0.08,0.14],false);B.box(TRS(q.x,y+0.03,q.z,a,0.3,0.02,0.18),[0.92,0.35,0.7],true);
  B.box(TRS(q.x,0.03,q.z,0,0.5*f+0.2,0.015,0.5*f+0.2),[1,0.3,0.7],true);}
 /* Act 2 objectives. g.obj={label,n,total,done}; the floor only counts as clear once the guards are down AND the objective is done */
-function objGrab(p,it){const g=G;if(!g)return false;if(it&&Math.hypot(it.x-p.x,it.z-p.z)<0.45)return false;if(act45Grab(p)||act4Grab(p)||act5Grab(p)||act1Grab(p)||act2Grab(p))return true;if(empJobGrab(p))return true;if(!g.obj)return false;
+function objGrab(p,it){const g=G;if(!g)return false;if(it&&Math.hypot(it.x-p.x,it.z-p.z)<0.45)return false;if(act45Grab(p)||act4Grab(p)||act5Grab(p)||act1Grab(p)||act2Grab(p))return true;if(empJobGrab(p))return true;if(heistGrab(p))return true;if(!g.obj)return false;
  if(g.boats){let bb=null,bd=3.2;for(const b of g.boats){if(b.sunk||b.fuse>0)continue;const d=Math.hypot(b.x-p.x,b.z-p.z);if(d<bd){bd=d;bb=b;}}
   if(bb){bb.fuse=2.5;sfx('throw');popup(p.x,p.z,'CHARGE SET - GET CLEAR','#ffd36b');return true;}}
  if(g.rigs){let rr=null,rd=2.2;for(const r of g.rigs){if(r.cut)continue;const d=Math.hypot(r.x-p.x,r.z-p.z);if(d<rd){rd=d;rr=r;}}
@@ -862,6 +866,7 @@ function objAction(p){const g=G;if(!g||!p||!p.alive)return null;{const a4=act45A
  if(isKade(g)&&g.sid==='pent'&&g.boss&&g.boss.alive){const L=craneLeverAt(g);if(Math.hypot(p.x-L.x,p.z-L.z)<1.4)return {b:'CRANE',h:'DROP THE CRANE ON KADE'};}
  {const ro=routeAction(p);if(ro)return ro;}
  {const em=empJobAction(p);if(em)return em;}
+ {const hs=heistAction(p);if(hs)return hs;}
  if(!g.obj)return null;
  if(g.boats&&g.boats.some(b=>!b.sunk&&!(b.fuse>0)&&Math.hypot(b.x-p.x,b.z-p.z)<3.2))return {b:'PLANT',h:'PLANT CHARGE'};
  if(g.safe&&!g.obj.done&&Math.hypot(g.safe.x-p.x,g.safe.z-p.z)<2.2)return {b:'OPEN',h:'OPEN THE SAFE'};
@@ -1568,10 +1573,11 @@ function applyTwist(g){const tw=g.twist=typeof MISSION==='string'&&MISSIONS[MISS
  if(tw==='kid'){const f=far();g.kid=makeChar(f.x,f.z,{skin:[0.85,0.66,0.5],jacket:hex(0x2de2e6),shirt:[0.96,0.96,0.96],pants:hex(0x2a3a5a),shoes:[0.9,0.9,0.9],hs:'big',hair:hex(0x2a1a10),bw:0.8,bd:0.8,bh:0.72},false);g.kid.kind='kid';g.kidT=60;g.obj={label:'REACH THE KID',n:0,total:1,done:false};}
  if(tw==='lex')for(const e of g.enemies)e.pvis=true;
  if(tw==='turf')turfSetup(g);
+ if(tw==='heist')heistSetup(g);
  if(tw==='rush'){for(const e of g.enemies)e.alive=false,e.sunk=true;g.enemies.length=0;g.boss=null;g.rush={i:0,t:2.5};g.obj={label:'BOSS RUSH',n:0,total:RUSH.length,done:false};g.objWarn=1;}
  if(tw==='arena'){g.arena={wave:1,brk:0,cash:0,best:(myProg().arenaBest|0)};g.obj={label:'SURVIVE THE WAVES',n:0,total:1,done:false};g.objWarn=1;}
  setTimeout(()=>{if(G===g&&state==='play')banner(MISSIONS[MISSION].name,MISSIONS[MISSION].brief);},4800);}
-function updateTwist(dt){const g=G,p=g.player,tw=g.twist;if(!tw||!p||!p.alive)return;if(tw==='arena')updateArena(dt);if(tw==='rush')updateRush(dt);
+function updateTwist(dt){const g=G,p=g.player,tw=g.twist;if(!tw||!p||!p.alive)return;if(tw==='arena')updateArena(dt);if(tw==='rush')updateRush(dt);if(tw==='heist')heistTick(dt);
  if(tw==='pesos'&&g.pesos){const q=g.pesos;if(!q.found){if(Math.hypot(p.x-q.x,p.z-q.z)<1.1){q.found=true;g.obj.n=1;g.obj.done=true;sfx('pick');popup(q.x,q.z,'PESOS! GOOD BOY','#7dff9a');banner('FOUND PESOS','He is sticking to you. Get him back to the car');}}
   else{const dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz);if(d>1.2){const sp=Math.min(d-1.1,dt*5.2);const nx=q.x+dx/d*sp,nz=q.z+dz/d*sp;if(!blk(g,nx,nz)){q.x=nx;q.z=nz;}else{q.x+=dx*0.2;q.z+=dz*0.2;}q.step+=dt*14;}q.a=Math.atan2(dx,dz);}}
  if(tw==='kid'&&g.kid&&!g.obj.done){g.kidT-=dt;g.kid.a=Math.atan2(p.x-g.kid.x,p.z-g.kid.z);
@@ -1604,7 +1610,7 @@ function updateRush(dt){const g=G,r=g.rush,p=g.player;if(!r||!p||!p.alive||g.obj
  banner(R.name,'Boss '+(g.obj.n+1)+' of '+RUSH.length);sfx('boss');if(typeof buildRadar==='function')buildRadar(g);}
 function arenaBuy(p,it){const g=G,a=g.arena;if(!a||!it||!it.price)return false;if(a.cash<it.price){popup(it.x,it.z,'NEED $'+fmt(it.price),'#ff8a95');sfx('blip');return true;}
  a.cash-=it.price;popup(it.x,it.z,'BOUGHT -$'+fmt(it.price),'#7dff9a');sfx('cash');it.price=0;return false;}
-function drawTwist(B,g){drawEmpJob(B,g);if(g.pesos)drawPet(B,g.pesos,g.T);if(g.kid)drawChar(B,g.kid);}
+function drawTwist(B,g){drawEmpJob(B,g);drawHeist(B,g);if(g.pesos)drawPet(B,g.pesos,g.T);if(g.kid)drawChar(B,g.kid);}
 /* HIDING (idea 8). Club Flamingo and the Gala get a dancing crowd on their biggest open floor: stand inside it and guards who are not
    already chasing you cannot pick you out (unless they are right on top of you). The first gunshot, or a kill near the floor, and the
    crowd panics and runs for the walls, then is gone. At the Mall, standing still beside a mannequin works the same way.
@@ -3088,7 +3094,7 @@ function mcRate(p){p=p||myProg();const k=mcKind(p),R=MC_RATE[k],v=p.rate&&p.rate
 function cutOf(take){const p=myProg();arm();if(p.debt>0)return Math.min(p.debt,Math.ceil(take*mcRate(p)));return levelIdx===7?0:Math.ceil(take*mcRate(p));}
 function payout(){if(!G||G.paid||!G.take&&!(MISSIONS[MISSION]&&MISSIONS[MISSION].tenant!=null))return;G.paid=1;const a=arm(),p=myProg();medsUsed(p);restUsed(p);
  /* non-campaign jobs: no cut, no debt, no story flags; only their own reward flags */
- if(!missionIsCampaign(MISSION)){p.wallet+=G.take;econBooks(p,mallRent(p));empPay(p);stkTick(p,-1);p.couchBlood=0;for(const r of MISSIONS[MISSION].rewards||[])if(r&&typeof r.flag==='string')dlgObj(p,'wflags')[r.flag]=1;if(MISSIONS[MISSION].kind==='empire')empTaken(p,MISSIONS[MISSION].front);if(MISSIONS[MISSION].tenant!=null)G.tenPaid=tenCollect(p,MISSIONS[MISSION].tenant);saveProg();return;}
+ if(!missionIsCampaign(MISSION)){p.wallet+=G.take;econBooks(p,mallRent(p));empPay(p);stkTick(p,-1);p.couchBlood=0;for(const r of MISSIONS[MISSION].rewards||[])if(r&&typeof r.flag==='string')dlgObj(p,'wflags')[r.flag]=1;if(MISSIONS[MISSION].kind==='empire')empTaken(p,MISSIONS[MISSION].front);if(MISSIONS[MISSION].kind==='heist')heistDone(G);if(MISSIONS[MISSION].tenant!=null)G.tenPaid=tenCollect(p,MISSIONS[MISSION].tenant);saveProg();return;}
  const cut=cutOf(G.take),before=p.debt;p.debt-=cut;p.wallet+=G.take-cut;
  if(G.sjPay)p.wallet+=G.sjPay;p.gift=null;if(G.sj)p.sidejob=null;p.couchBlood=0;if(levelIdx===2)p.sharkDead=1;LASTPAY={take:G.take,cut,debt:p.debt,before,squared:false,lvl:levelIdx};
  LASTPAY.rent=mallRent(p);LASTPAY.upkeep=econBooks(p,LASTPAY.rent);LASTPAY.emp=empPay(p);LASTPAY.stk=stkTick(p,levelIdx);if(levelIdx===3)p.boat=1;if(levelIdx===4){p.suits2=1;p.suit='power';PS2C.applySuit(rideId());}if(levelIdx===5)p.heli=1;if(levelIdx>=14&&typeof act5Pay==='function')act5Pay(G,dlgObj(p,'wflags'));if(levelIdx===13&&G.jet){const w=dlgObj(p,'wflags');if(G.accident==='clean')w.vale_clean=1;else delete w.vale_clean;if(G.valeSpared)w.vale_spared=1;else delete w.vale_spared;} if(levelIdx===7){if(G.enemies.some(e=>e.boss&&!e.alive)){p.lexDead=1;delete dlgObj(p,'wflags').lex_spared;}else dlgObj(p,'wflags').lex_spared=1;p.respect=1;LASTPAY.yacht=true;LASTPAY.cleared=p.debt;p.debt=0;p.paid=true;}else if(p.debt<=0&&!p.paid){p.paid=true;LASTPAY.squared=true;}a.jobs++;saveProg();}
@@ -4272,7 +4278,7 @@ function talkMcWey(){if(briefBuilt&&briefKey!==mcHaul()+'|'+briefAct())briefBuil
  $('brQuote').textContent='"'+(vi.next==='end'?RUNEND.quote:MC_QUOTE[vi.next])+'"';
  $('bGo').innerHTML=(vi.next==='end'?'TAKE THE GOLD':'TAKE THE JOB: '+LEVELS[vi.next].name)+'<span class="padhint"> (A)</span>';
  /* McWey's other work: unlocked non-campaign jobs, offered next to the campaign job */
- const ctx=missionCtx(),KL={bonus:'BONUS',story:'STORY',side:'ERRAND'};$('dlJobs').innerHTML=vi.next==='end'?'':extraIds().filter(id=>MISSIONS[id].kind!=='empire'&&MISSIONS[id].kind!=='tenant'&&missionUnlocked(id,ctx)).map(id=>`<button class="btn alt sm" data-mid="${id}">${KL[MISSIONS[id].kind]||'JOB'}: ${missionName(id)}${missionDone(id)?' \u2713':''}</button>`).join('');$('dlNeg').innerHTML=mcNegBtn();
+ const ctx=missionCtx(),KL={bonus:'BONUS',story:'STORY',side:'ERRAND'};$('dlJobs').innerHTML=vi.next==='end'?'':extraIds().filter(id=>MISSIONS[id].kind!=='empire'&&MISSIONS[id].kind!=='tenant'&&MISSIONS[id].kind!=='heist'&&missionUnlocked(id,ctx)).map(id=>`<button class="btn alt sm" data-mid="${id}">${KL[MISSIONS[id].kind]||'JOB'}: ${missionName(id)}${missionDone(id)?' \u2713':''}</button>`).join('');$('dlNeg').innerHTML=mcNegBtn();
  CHAT.tm=setTimeout(chatNext,500);}
 /* ---- renegotiating McWey's cut: once per finished job, at any visit. The odds rest on the pitch, the last grade and how much he likes you;
    asking at every visit wears him out, and the hard pitch costs you when it fails. MC_ROLL (tests) fixes the dice. ---- */
@@ -4958,6 +4964,7 @@ function drawHUD0(){const c=hctx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0
    c.fillStyle='rgba(10,4,18,.8)';c.fillRect(s3[0]-tw/2-5*u,s3[1]-4*u,tw+10*u,16*u);c.fillStyle=col;c.fillRect(s3[0]-tw/2-5*u,s3[1]-4*u,2*u,16*u);txt(c,lbl,s3[0],s3[1],col,'center',8*u);}}
   /* popups */
  c.font=PXF(8*u);for(const pp of g.popups){const s=project(pp.x,1.3+pp.t*0.9,pp.z);if(!s)continue;c.globalAlpha=clamp(1.6-pp.t*1.3,0,1);txt(c,pp.txt,s[0],s[1],pp.col,'center',8*u);}c.globalAlpha=1;
+ {const hp=g.heist&&typeof heistProgress==='function'?heistProgress():null;if(hp!=null){const s3=project(g.heist.door.x,3.0,g.heist.door.z);if(s3){const bw=70*u,bx=s3[0]-bw/2,by=s3[1]-28*u;c.fillStyle='rgba(0,0,0,.8)';c.fillRect(bx-2,by-2,bw+4,8*u+4);c.fillStyle=g.heist.loud?'#ff8a3a':'#2de2e6';c.fillRect(bx,by,bw*hp,8*u);}}}
  if(g.boss&&g.boss.alive&&g.bossSeen){const bw2=Math.min(vw*0.42,420*u),bx=vw/2-bw2/2,byy=touchMode?m+46*u:m+52*u;c.fillStyle='rgba(0,0,0,.8)';c.fillRect(bx-3,byy-3,bw2+6,20*u+6);c.fillStyle='#3a0010';c.fillRect(bx,byy,bw2,20*u);c.fillStyle=g.boss.hitT>0?'#fff':(g.boss.enraged&&Math.sin(g.T*12)>0?'#ff7a2a':'#ff2a3a');c.fillRect(bx,byy,bw2*g.boss.hp/g.boss.maxhp,20*u);c.font=PXF(7*u);txt(c,bossName(),vw/2,byy+6*u,'#fff','center',7*u);}
  if(g.np&&g.np.t>=0&&g.np.t<3.2){c.globalAlpha=clamp(Math.min(g.np.t*4,(3.2-g.np.t)*2),0,1);c.font=VTF(18*u);const ny=touchMode?m+72*u:(g.boss&&g.boss.alive&&g.bossSeen?m+80*u:m+52*u);const lbl='\u266A NOW PLAYING: '+g.np.txt;const tw=c.measureText(lbl).width;c.fillStyle='rgba(12,4,22,.8)';c.fillRect(vw/2-tw/2-10*u,ny,tw+20*u,24*u);txt(c,lbl,vw/2,ny+3*u,'#2de2e6','center',18*u);c.globalAlpha=1;}
  /* health */
@@ -4982,7 +4989,7 @@ function drawHUD0(){const c=hctx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0
   if(!sticks.L&&!sticks.R&&g.time<6){c.font=VTF(20*u);c.globalAlpha=0.75;{const lh=tsLeft();txt(c,lh?'MOVE ▶':'◀ MOVE',vw*(lh?0.78:0.22),vh*0.72,'#2de2e6','center',20*u);txt(c,lh?'◀ AIM + ATTACK':'AIM + ATTACK ▶',vw*(lh?0.22:0.78),vh*0.72,'#ff5fb8','center',20*u);}c.globalAlpha=1;}}}
 
 /* ================= FLOW ================= */
-const SCREENS=['sObj','sElev','sTitle','sHelp','sSelect','sBrief','sDead','sResults','sEnd','sPause','sPerk','sCar','sShop','sStore','sMorning','sEmpire','sStocks','sAct','sCall','sSave','sTouch','sPhone'];
+const SCREENS=['sObj','sElev','sTitle','sHelp','sSelect','sBrief','sDead','sResults','sEnd','sPause','sPerk','sCar','sShop','sStore','sMorning','sEmpire','sStocks','sAct','sCall','sSave','sTouch','sPhone','sHeist'];
 function show(id){if(id==='sDead'||id==='sPause')WALK_ARM=performance.now()+500;SCREENS.forEach(s=>$(s).classList.toggle('on',s===id));if(id==='sTitle')syncResume();if(id)$('banner').classList.remove('on');}
 let bannerT=null,LASTBAN=null;function banner(a,b){LASTBAN=[a,b];const el=$('banner');el.innerHTML='<div class="b1">'+a+'</div>'+(b?'<div class="b2">'+b+'</div>':'');el.classList.add('on');clearTimeout(bannerT);bannerT=setTimeout(()=>el.classList.remove('on'),2400);}
 function updateSelect(){const c=CHARS[selIdx];const gb=$('cBig');gb.textContent=c.name;gb.dataset.t=c.name;$('cQuote').textContent=c.quote;$('cBioS').textContent='FILE · '+c.real.toUpperCase()+' · '+c.from.toUpperCase();$('cBio').textContent=c.bio;$('cPerk').innerHTML=c.perk;
@@ -5414,7 +5421,7 @@ const tbtn=(id,fn)=>{const el=$(id);el.addEventListener('touchstart',e=>{e.preve
 tbtn('bSpare',()=>pressed.spare=true);tbtn('bSlap',()=>pressed.slap=true);tbtn('bFinish',()=>pressed.finish=true);tbtn('bGrab',()=>pressed.grab=true);tbtn('bReload',()=>pressed.reload=true);tbtn('bSwap',()=>pressed.swap=true);tbtn('bPerk',()=>pressed.perk=true);tbtn('bCover',()=>pressed.cover=true);tbtn('bPause',()=>togglePause());tbtn('bUse',()=>pressed.grab=true);tbtn('bHubPause',()=>togglePause());tbtn('bRestart',()=>restart());
 
 /* ================= INPUT ================= */
-addEventListener('keydown',e=>{if(contextLost)return;if(state==='savecode'){if(e.code==='Escape')saveCodeBack();return;}if(state==='touchset'){if(e.code==='Escape')touchSetBack();return;}if(state==='phone'){if(e.code==='Escape'||e.code==='KeyO')closePhone();return;}if(e.code==='KeyO'&&!e.repeat&&(state==='pause'||state==='play')&&typeof phoneOK==='function'&&phoneOK()&&!G.club?.talk){openPhone();return;}keys[e.code]=true;if(state==='play'&&G&&G.seq&&!e.repeat&&(e.code==='Enter'||e.code==='Space'||e.code==='NumpadEnter'))G.seq.tap=true;// a quick tap can come and go between two slow frames
+addEventListener('keydown',e=>{if(contextLost)return;if(state==='savecode'){if(e.code==='Escape')saveCodeBack();return;}if(state==='touchset'){if(e.code==='Escape')touchSetBack();return;}if(state==='phone'){if(e.code==='Escape'||e.code==='KeyO')closePhone();return;}if(state==='heist'){if(e.code==='Escape')closeHeist();return;}if(e.code==='KeyO'&&!e.repeat&&(state==='pause'||state==='play')&&typeof phoneOK==='function'&&phoneOK()&&!G.club?.talk){openPhone();return;}keys[e.code]=true;if(state==='play'&&G&&G.seq&&!e.repeat&&(e.code==='Enter'||e.code==='Space'||e.code==='NumpadEnter'))G.seq.tap=true;// a quick tap can come and go between two slow frames
 if(state==='objcard'){if(!e.repeat&&['Enter','Space','Escape','NumpadEnter','KeyE'].includes(e.code)){objCardGo();e.preventDefault();}return;}if(state==='actcard'||state==='call'){if(!e.repeat&&['Enter','Space','Escape','NumpadEnter','KeyE'].includes(e.code)){state==='call'?callGo():actCardGo();e.preventDefault();}return;}if(state==='morning'&&(e.code==='Enter'||e.code==='Space')){$('bMorning').click();e.preventDefault();return;}if(state==='empire'){if(!e.repeat)empKey(e);e.preventDefault();return;}if(state==='stocks'){if(!e.repeat)stkKey(e);e.preventDefault();return;}if(state==='carmenu'||state==='shop'||state==='store'){menuKey(e);e.preventDefault();return;}if((e.code==='Space'||e.code==='Enter')&&state==='play'&&G&&G.cine){cineSkip();e.preventDefault();return;}if(e.code==='Tab'&&state==='play'&&G&&G.def.hub){hubSkip();e.preventDefault();return;}if((e.code==='Enter'||e.code==='Space')&&state==='elev'){skipElev();e.preventDefault();return;}if(state==='perk'&&/^Digit[123]$/.test(e.code)){const cs=document.querySelectorAll('.pcard');const b=cs[+e.code.slice(5)-1];if(b)choosePerk(b.dataset.k);return;}if(padMode&&/^(Key[WASD]|Arrow)/.test(e.code))padMode=false;{const inJob=state==='play'&&G&&!G.def.hub;if(e.code==='KeyR'){if(inJob){if(!e.repeat)pressed.reload=true;}else pressed.restart=true;}if(e.code==='Backspace'&&G&&!G.def.hub&&(inJob||state==='dead'||state==='results')){pressed.restart=true;e.preventDefault();}if(e.code==='Tab'&&inJob){pressed.swap=true;e.preventDefault();}const dg=inJob&&/^(?:Digit|Numpad)([123])$/.exec(e.code);if(dg)pressed.slot=+dg[1];}if(e.code==='KeyE')pressed.grab=true;if(e.code==='KeyF')pressed.slap=true;if(e.code==='Space'&&SET.cover&&state==='play'&&G&&!G.def.hub){if(!e.repeat)pressed.cover=true;}else if(e.code==='Space'||e.code==='KeyQ')pressed.perk=true;if(e.code==='Escape'||e.code==='KeyP')pressed.pause=true;if(SETMENU&&e.code==='Escape')$('bSetBack').click();if(e.code==='KeyM')toggleMute();
  if((e.code==='Enter'||e.code==='Space')&&state==='title'){$('bStart').click();e.preventDefault();return;}
  if((e.code==='Enter'||e.code==='Space')&&state==='brief'){chatTap();e.preventDefault();return;}
