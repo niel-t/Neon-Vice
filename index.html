@@ -409,6 +409,7 @@ const TRS=(x,y,z,ry,sx,sy,sz)=>A.mul(A.mul(A.T(x,y,z),A.RY(ry)),A.S(sx,sy,sz));
 <script src="chal.js"></script>
 <script src="tapes.js"></script>
 <script src="replay.js"></script>
+<script src="invasion.js"></script>
 <script>
 'use strict';
 /* W2f dev gate (not shipped to players): ?planplay=motel|penthouse registers a plan-stage preview errand on the job list */
@@ -1583,10 +1584,11 @@ function applyTwist(g){const tw=g.twist=typeof MISSION==='string'&&MISSIONS[MISS
  if(tw==='turf')turfSetup(g);
  if(tw==='heist')heistSetup(g);
  if(tw==='op')opSetup(g);
+ if(tw==='inv')invSetup(g);
  if(tw==='rush'){for(const e of g.enemies)e.alive=false,e.sunk=true;g.enemies.length=0;g.boss=null;g.rush={i:0,t:2.5};g.obj={label:'BOSS RUSH',n:0,total:RUSH.length,done:false};g.objWarn=1;}
  if(tw==='arena'){g.arena={wave:1,brk:0,cash:0,best:(myProg().arenaBest|0)};g.obj={label:'SURVIVE THE WAVES',n:0,total:1,done:false};g.objWarn=1;}
  setTimeout(()=>{if(G===g&&state==='play')banner(MISSIONS[MISSION].name,MISSIONS[MISSION].brief);},4800);}
-function updateTwist(dt){const g=G,p=g.player,tw=g.twist;if(!tw||!p||!p.alive)return;if(tw==='arena')updateArena(dt);if(tw==='rush')updateRush(dt);if(tw==='heist')heistTick(dt);if(tw==='op')opTick(dt);
+function updateTwist(dt){const g=G,p=g.player,tw=g.twist;if(!tw||!p||!p.alive)return;if(tw==='arena')updateArena(dt);if(tw==='rush')updateRush(dt);if(tw==='heist')heistTick(dt);if(tw==='op')opTick(dt);if(tw==='inv')invTick();
  if(tw==='pesos'&&g.pesos){const q=g.pesos;if(!q.found){if(Math.hypot(p.x-q.x,p.z-q.z)<1.1){q.found=true;g.obj.n=1;g.obj.done=true;sfx('pick');popup(q.x,q.z,'PESOS! GOOD BOY','#7dff9a');banner('FOUND PESOS','He is sticking to you. Get him back to the car');}}
   else{const dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz);if(d>1.2){const sp=Math.min(d-1.1,dt*5.2);const nx=q.x+dx/d*sp,nz=q.z+dz/d*sp;if(!blk(g,nx,nz)){q.x=nx;q.z=nz;}else{q.x+=dx*0.2;q.z+=dz*0.2;}q.step+=dt*14;}q.a=Math.atan2(dx,dz);}}
  if(tw==='kid'&&g.kid&&!g.obj.done){g.kidT-=dt;g.kid.a=Math.atan2(p.x-g.kid.x,p.z-g.kid.z);
@@ -2947,7 +2949,7 @@ function hubArrive(g){if(!g||g!==G||!g.park||!g.player||rideHeli())return;const 
    The Studio: you pull up outside The Seabreeze, the doorman and the concierge greet you, and the lobby elevator takes you up to 3.
    The Penthouse: the car rolls down into Coral Tower's private garage, and the private elevator goes from P1 to 69, opening on the entrance hall. */
 const HOME_ARRIVE={1:{hub:'slobby'},2:{hub:'garage'}};
-function goHome(){arm();empNews();tenNews();const h=myProg().home||0;if(HOME_ARRIVE[h]){loadHub(HOME_ARRIVE[h].hub,'arrive');return;}loadHub('home'+h,'home');homeArrive(G);}
+function goHome(){arm();if(invHome())return;empNews();tenNews();const h=myProg().home||0;if(HOME_ARRIVE[h]){loadHub(HOME_ARRIVE[h].hub,'arrive');return;}loadHub('home'+h,'home');homeArrive(G);}
 const HOME0_CAR={x:13.0,z:2.2,a:0};
 function homeCar(g){if(g.home!==0)return;const c=HOME0_CAR;g.hcar={x:c.x,z:c.z,a:c.a,spin:0};g.solids=g.solids||[];g.solids.push({x:c.x,z:c.z,w:2.35,d:1.05});
  g.trigs.push({x:c.x-0.5,z:c.z+0.78,t:'leave'});g.car={x:c.x,z:c.z};}
@@ -3105,10 +3107,10 @@ function mcRate(p){p=p||myProg();const k=mcKind(p),R=MC_RATE[k],v=p.rate&&p.rate
 function cutOf(take){const p=myProg();arm();if(p.debt>0)return Math.min(p.debt,Math.ceil(take*mcRate(p)));return levelIdx===7?0:Math.ceil(take*mcRate(p));}
 function payout(){if(!G||G.paid||!G.take&&!(MISSIONS[MISSION]&&MISSIONS[MISSION].tenant!=null))return;G.paid=1;const a=arm(),p=myProg();medsUsed(p);restUsed(p);
  /* non-campaign jobs: no cut, no debt, no story flags; only their own reward flags */
- if(!missionIsCampaign(MISSION)){p.wallet+=G.take;econBooks(p,mallRent(p));empPay(p);stkTick(p,-1);p.couchBlood=0;for(const r of MISSIONS[MISSION].rewards||[])if(r&&typeof r.flag==='string')dlgObj(p,'wflags')[r.flag]=1;if(MISSIONS[MISSION].kind==='empire')empTaken(p,MISSIONS[MISSION].front);if(MISSIONS[MISSION].kind==='heist')heistDone(G);if(MISSIONS[MISSION].tenant!=null)G.tenPaid=tenCollect(p,MISSIONS[MISSION].tenant);saveProg();return;}
+ if(!missionIsCampaign(MISSION)){p.wallet+=G.take;econBooks(p,mallRent(p));empPay(p);stkTick(p,-1);p.couchBlood=0;for(const r of MISSIONS[MISSION].rewards||[])if(r&&typeof r.flag==='string')dlgObj(p,'wflags')[r.flag]=1;if(MISSIONS[MISSION].kind==='empire')empTaken(p,MISSIONS[MISSION].front);if(MISSIONS[MISSION].kind==='heist')heistDone(G);if(MISSIONS[MISSION].kind==='invasion')invDone(p);if(MISSIONS[MISSION].tenant!=null)G.tenPaid=tenCollect(p,MISSIONS[MISSION].tenant);saveProg();return;}
  const cut=cutOf(G.take),before=p.debt;p.debt-=cut;p.wallet+=G.take-cut;
  if(G.sjPay)p.wallet+=G.sjPay;p.gift=null;if(G.sj)p.sidejob=null;p.couchBlood=0;if(levelIdx===2)p.sharkDead=1;LASTPAY={take:G.take,cut,debt:p.debt,before,squared:false,lvl:levelIdx};
- LASTPAY.rent=mallRent(p);LASTPAY.upkeep=econBooks(p,LASTPAY.rent);LASTPAY.emp=empPay(p);LASTPAY.stk=stkTick(p,levelIdx);if(levelIdx===3)p.boat=1;if(levelIdx===4){p.suits2=1;p.suit='power';PS2C.applySuit(rideId());}if(levelIdx===5)p.heli=1;if(levelIdx>=14&&typeof act5Pay==='function')act5Pay(G,dlgObj(p,'wflags'));if(levelIdx===13&&G.jet){const w=dlgObj(p,'wflags');if(G.accident==='clean')w.vale_clean=1;else delete w.vale_clean;if(G.valeSpared)w.vale_spared=1;else delete w.vale_spared;} if(levelIdx===7){if(G.enemies.some(e=>e.boss&&!e.alive)){p.lexDead=1;delete dlgObj(p,'wflags').lex_spared;}else dlgObj(p,'wflags').lex_spared=1;p.respect=1;LASTPAY.yacht=true;LASTPAY.cleared=p.debt;p.debt=0;p.paid=true;}else if(p.debt<=0&&!p.paid){p.paid=true;LASTPAY.squared=true;}ngpFinish(p);a.jobs++;saveProg();}
+ LASTPAY.rent=mallRent(p);LASTPAY.upkeep=econBooks(p,LASTPAY.rent);LASTPAY.emp=empPay(p);LASTPAY.stk=stkTick(p,levelIdx);if(levelIdx===3)p.boat=1;if(levelIdx===4){p.suits2=1;p.suit='power';PS2C.applySuit(rideId());}if(levelIdx===5)p.heli=1;if(levelIdx>=14&&typeof act5Pay==='function')act5Pay(G,dlgObj(p,'wflags'));if(levelIdx===13&&G.jet){const w=dlgObj(p,'wflags');if(G.accident==='clean')w.vale_clean=1;else delete w.vale_clean;if(G.valeSpared)w.vale_spared=1;else delete w.vale_spared;} if(levelIdx===7){if(G.enemies.some(e=>e.boss&&!e.alive)){p.lexDead=1;delete dlgObj(p,'wflags').lex_spared;}else dlgObj(p,'wflags').lex_spared=1;p.respect=1;LASTPAY.yacht=true;LASTPAY.cleared=p.debt;p.debt=0;p.paid=true;}else if(p.debt<=0&&!p.paid){p.paid=true;LASTPAY.squared=true;}ngpFinish(p);invRoll(p);a.jobs++;saveProg();}
  /* the kit is the only inventory: it is what you carry into a job and what you walk out with. During a job p.kit stays untouched;
     the run snapshot rewinds retries (stageKit), walking away restores entryKit, and only a finished job commits what you hold. */
  function kit(){arm();return myProg().kit;}
@@ -4289,7 +4291,7 @@ function talkMcWey(){if(briefBuilt&&briefKey!==mcHaul()+'|'+briefAct())briefBuil
  $('brQuote').textContent='"'+(vi.next==='end'?RUNEND.quote:MC_QUOTE[vi.next])+'"';
  $('bGo').innerHTML=(vi.next==='end'?'TAKE THE GOLD':'TAKE THE JOB: '+LEVELS[vi.next].name)+'<span class="padhint"> (A)</span>';
  /* McWey's other work: unlocked non-campaign jobs, offered next to the campaign job */
- const ctx=missionCtx(),KL={bonus:'BONUS',story:'STORY',side:'ERRAND'};$('dlJobs').innerHTML=vi.next==='end'?'':extraIds().filter(id=>MISSIONS[id].kind!=='empire'&&MISSIONS[id].kind!=='tenant'&&MISSIONS[id].kind!=='heist'&&missionUnlocked(id,ctx)).map(id=>`<button class="btn alt sm" data-mid="${id}">${KL[MISSIONS[id].kind]||'JOB'}: ${missionName(id)}${missionDone(id)?' \u2713':''}</button>`).join('');$('dlNeg').innerHTML=mcNegBtn();
+ const ctx=missionCtx(),KL={bonus:'BONUS',story:'STORY',side:'ERRAND'};$('dlJobs').innerHTML=vi.next==='end'?'':extraIds().filter(id=>MISSIONS[id].kind!=='empire'&&MISSIONS[id].kind!=='tenant'&&MISSIONS[id].kind!=='heist'&&MISSIONS[id].kind!=='invasion'&&missionUnlocked(id,ctx)).map(id=>`<button class="btn alt sm" data-mid="${id}">${KL[MISSIONS[id].kind]||'JOB'}: ${missionName(id)}${missionDone(id)?' \u2713':''}</button>`).join('');$('dlNeg').innerHTML=mcNegBtn();
  CHAT.tm=setTimeout(chatNext,500);}
 /* ---- renegotiating McWey's cut: once per finished job, at any visit. The odds rest on the pitch, the last grade and how much he likes you;
    asking at every visit wears him out, and the hard pitch costs you when it fails. MC_ROLL (tests) fixes the dice. ---- */
