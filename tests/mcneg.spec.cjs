@@ -10,7 +10,9 @@ test('mcwey: renegotiate the cut, win or lose, once per job, and payout uses the
   });
   const ask = async (opt) => {
     await page.locator('#bNeg').click();
-    await expect.poll(() => page.evaluate(() => CHAT.phase)).toBe('choose');
+    // tap through McWey's opening line like a player would: the office renders behind the box, and on the slow software
+    // renderer the 24 ms typing timer crawls, so waiting for it to type itself out can run past the poll timeout
+    await expect.poll(() => page.evaluate(() => { if (['dots', 'typing', 'read'].includes(CHAT.phase)) chatTap(); return CHAT.phase; })).toBe('choose');
     await expect(page.locator('#dlChoices button')).toHaveCount(3);
     await page.locator('#dlChoices button').nth(opt).click();
     await expect.poll(() => page.evaluate(() => { chatSkipAll(); return CHAT.done; })).toBe(true);

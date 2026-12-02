@@ -96,7 +96,7 @@ test('UI journey: title/select/intro/elevator/brief/car/mission, spam and held m
   await progressing(page);
 });
 
-test('integration: existing startLevel loads all fourteen floors and advances real simulation', async ({ openGame }) => {
+test('integration: existing startLevel loads every floor and advances real simulation', async ({ openGame }) => {
   const page = await openGame();
   const data = gameData();
   expect(await page.evaluate(() => LEVEL_TRACKS.every(list => list.every(track => !!TRACKS[track])))).toBe(true);
@@ -110,6 +110,10 @@ test('integration: existing startLevel loads all fourteen floors and advances re
     if (i === 11) Object.assign(expected, { enemies: 7, items: 1, player: [[5.5, 10.5]], car: [[17.5, 11.5]] });
     if (i === 12) Object.assign(expected, { enemies: 13 });
     if (i === 13) Object.assign(expected, { enemies: 8, items: 0, player: [[5.5, 11.5]], car: [[23.5, 12.5]] });
+    // Act 5 floors begin on their own entry stages too (missions.js; the hotel's front drive, the pier, the tower plaza).
+    if (i === 14) Object.assign(expected, { enemies: 8, items: 0, player: [[5.5, 13.5]], car: [[23.5, 14.5]] });
+    if (i === 15) Object.assign(expected, { enemies: 9, items: 0, player: [[5.5, 13.5]], car: [[23.5, 14.5]] });
+    if (i === 16) Object.assign(expected, { enemies: 8, items: 0, player: [[5.5, 13.5]], car: [[23.5, 14.5]] });
     const actual = await page.evaluate(i => {
       startLevel(i);
       return { enemies: G.enemies.length, items: G.items.length,
@@ -448,6 +452,11 @@ test('night 2: a cleared floor can be replayed with a modifier, keeps its own be
     NIGHTMOD = 'glass'; startLevel(4); out.hp = G.player.hp; hurtPlayer([0, 1], 'pistol'); out.dead = !G.player.alive;
     NIGHTMOD = 'dogs'; startLevel(4); out.dogs = G.enemies.filter(e => e.kind === 'dog').length > 1;
     const q = dailyPick(); out.daily = !!q && nightOK(q.floor) && !!NIGHT_MODS[q.mod] && q.d === new Date().toISOString().slice(0, 10);
+    // whatever the date hashes to, one cleared floor is enough for a daily job (2026-12-01 hashed below floor 4 and found none)
+    const iso = Date.prototype.toISOString; let everyDay = true;
+    try { for (let d = 0; d < 40; d++) { const k = new Date(Date.UTC(2026, 11, 1 + d)).toISOString(); Date.prototype.toISOString = () => k; const p = dailyPick(); if (!p || p.floor !== 4) everyDay = false; } }
+    finally { Date.prototype.toISOString = iso; }
+    out.daily = out.daily && everyDay;
     const before = JSON.stringify(JOBS.best[4]); const rec = recordNight(4, 'full', { g: 'A', t: 50, s: 9000, c: 5, ch: 'don', d: 'normal' }); out.rec = rec.nb[0]; out.kept = JSON.stringify(JOBS.best[4]) === before;
     NIGHTMOD = null; return out; });
   expect(r).toEqual({ locked: null, mod: 'shotguns', moved: true, allShot: true, more: true, hp: 1, dead: true, dogs: true, daily: true, rec: 'FIRST NIGHT CLEAR', kept: true });

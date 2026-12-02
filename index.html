@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Neon Vice: Ocean Drive</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#12061e"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Neon Vice">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Mr+Dafoe&display=swap" rel="stylesheet">
 <style>
@@ -28,6 +29,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
 .btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #2de2e6}
 .btn.alt{background:#24123a;box-shadow:4px 4px 0 #ff2d95}
 .btn.sm{min-width:0;padding:10px 14px}
+#sSave{overflow-y:auto;justify-content:flex-start;padding:16px}.svBox{width:min(640px,92vw);font:12px monospace;background:#120818;color:#e8d8ff;border:1px solid #ff2d95;padding:6px;margin:6px 0;resize:vertical;word-break:break-all}
 .hint{font-size:clamp(15px,2.6vw,20px);color:#e9c7ff;line-height:1.3;margin-top:14px;max-width:720px}
 .blink{animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:0}}
 .col{display:flex;flex-direction:column;align-items:center}
@@ -210,7 +212,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
   <div style="flex:1"></div>
   <button class="btn" id="bStart">PLAY<span class="padhint"> (A)</span></button><button class="btn" id="bResumeJob" style="display:none">RESUME JOB</button>
   <button class="btn alt" id="bHelp">HOW TO PLAY<span class="padhint"> (Y)</span></button>
-  <button class="btn alt" id="bSettings">SETTINGS<span class="padhint"> (X)</span></button>
+  <button class="btn alt" id="bSettings">SETTINGS<span class="padhint"> (X)</span></button><button class="btn alt" id="bInstall" style="display:none">INSTALL AS AN APP</button>
   <div class="hint" style="opacity:.75">Best in landscape · sound on · Xbox controller supported</div>
 </div>
 <div id="sHelp" class="screen dim"><div class="logo2">HOW TO PLAY</div>
@@ -240,8 +242,20 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
 <div id="sEnd" class="screen dim"><div class="logo" style="font-size:clamp(20px,5vw,44px)">THE FAMILY<br>RUNS MIAMI</div><div class="stats" id="eStats"></div><button class="btn" id="bAgain">PLAY AGAIN<span class="padhint"> (A)</span></button></div>
 <div id="sPause" class="screen dim"><div class="logo2" id="pTitle">PAUSED</div><div class="col" style="margin-top:8px">
   <button class="btn" id="bResume">RESUME<span class="padhint"> (START)</span></button><button class="btn alt" id="bPRestart">RESTART FLOOR<span class="padhint"> (BACK)</span></button><button class="btn alt" id="bPRestartJob" style="display:none">RESTART JOB FROM THE BEGINNING</button><button class="btn alt" id="bWalk">WALK AWAY FROM THE JOB<span class="padhint"> (X)</span></button>
-  <button class="btn alt" id="bMute">SOUND: ON</button><button class="btn alt" id="bShake">SCREEN SHAKE: ON</button><button class="btn alt" id="bRetro">GRAPHICS: ENHANCED</button><button class="btn alt" id="bHints">HINTS: ON</button><button class="btn alt" id="bCoverSet">COVER (BETA): OFF</button><button class="btn alt" id="bFog">FOG OF WAR: AUTO</button><button class="btn alt" id="bAim">ENEMY AIM: SUBTLE</button><button class="btn alt" id="bGrain">FILM GRAIN</button><button class="btn alt" id="bGlitch">VHS GLITCH</button><button class="btn alt" id="bGore">GORE</button><button class="btn alt" id="bText">TEXT SIZE: MEDIUM</button>
+  <button class="btn alt" id="bMute">SOUND: ON</button><button class="btn alt" id="bShake">SCREEN SHAKE: ON</button><button class="btn alt" id="bRetro">GRAPHICS: ENHANCED</button><button class="btn alt" id="bHints">HINTS: ON</button><button class="btn alt" id="bCoverSet">COVER (BETA): OFF</button><button class="btn alt" id="bFog">FOG OF WAR: AUTO</button><button class="btn alt" id="bAim">ENEMY AIM: SUBTLE</button><button class="btn alt" id="bGrain">FILM GRAIN</button><button class="btn alt" id="bGlitch">VHS GLITCH</button><button class="btn alt" id="bGore">GORE</button><button class="btn alt" id="bText">TEXT SIZE: MEDIUM</button><button class="btn alt" id="bSaveCode">SAVE BACKUP</button>
   <button class="btn alt" id="bQuit">QUIT TO MENU<span class="padhint"> (Y)</span></button><button class="btn" id="bSetBack" style="display:none">BACK<span class="kbhint"> (ESC)</span><span class="padhint"> (B)</span></button></div></div>
+<div id="sSave" class="screen dim"><div class="logo2">SAVE BACKUP</div>
+  <div class="hint" style="max-width:640px">Your progress lives only in this browser. Keep a save code somewhere safe (a note, a message to yourself) and paste it back here on any device to get everything back.</div>
+  <div class="hint" id="svCur" style="color:#ffd36b"></div>
+  <textarea id="svCode" class="svBox" readonly rows="3" aria-label="Your save code" placeholder="Making your code..."></textarea>
+  <div class="rowc"><button class="btn sm" id="svCopy">COPY CODE</button><button class="btn alt sm" id="svShare">SHARE</button><button class="btn alt sm" id="svDl">DOWNLOAD</button></div>
+  <textarea id="svPaste" class="svBox" rows="2" aria-label="Paste a save code" placeholder="Paste a save code here to restore it"></textarea>
+  <div class="rowc"><button class="btn alt sm" id="svLoad">RESTORE THIS CODE</button><label class="btn alt sm" style="cursor:pointer">LOAD A FILE<input type="file" id="svFile" accept=".txt,text/plain" style="display:none"></label></div>
+  <div class="col" id="svBaks"></div>
+  <div id="svConfirm" style="display:none;max-width:640px"><div class="hint" id="svConfirmT"></div><div class="rowc"><button class="btn sm" id="svYes">YES, RESTORE</button><button class="btn alt sm" id="svNo">NO</button></div></div>
+  <div class="hint" id="svApp" style="max-width:640px;opacity:.8"></div>
+  <div class="hint" id="svMsg" role="status"></div>
+  <button class="btn" id="svBack">BACK<span class="kbhint"> (ESC)</span></button></div>
 <div id="rotate" class="screen"><div class="logo2">TURN YOUR PHONE<br>SIDEWAYS</div><div class="hint">Landscape works best for the twin-stick controls</div></div>
 <div id="err" class="screen"><div class="logo2">WebGL isn't available<br>in this browser</div></div>
 <div id="saveWarning" role="status" style="display:none;position:fixed;bottom:8px;left:8px;right:8px;z-index:1000;padding:8px;background:#24151f;color:#ffd36b;font:12px sans-serif;pointer-events:none"></div>
@@ -369,6 +383,7 @@ const TRS=(x,y,z,ry,sx,sy,sz)=>A.mul(A.mul(A.T(x,y,z),A.RY(ry)),A.S(sx,sy,sz));
 <script src="casino.js"></script>
 <script src="mcoffice.js"></script>
 <script src="travel.js"></script>
+<script src="saves.js"></script>
 <script>
 'use strict';
 /* W2f dev gate (not shipped to players): ?planplay=motel|penthouse registers a plan-stage preview errand on the job list */
@@ -1663,7 +1678,7 @@ const NIGHT_MODS={shotguns:{n:'SHOTGUN NIGHT',d:'Every armed guard carries a pum
 const NIGHT_PAY=1.5;let NIGHTMOD=null,NIGHT_DAILY=null;
 const nightOK=i=>!!JOBS.best[i];
 const dayKey=()=>new Date().toISOString().slice(0,10);
-function dailyPick(){const d=dayKey();let h=2166136261;for(const ch of d)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;let f=h%CAMPAIGN_LEN;while(f>0&&!nightOK(f))f--;if(!nightOK(f))return null;const ks=Object.keys(NIGHT_MODS);return {d,floor:f,mod:ks[(h>>>8)%ks.length]};}
+function dailyPick(){const d=dayKey();let h=2166136261;for(const ch of d)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;let f=h%CAMPAIGN_LEN;while(f>0&&!nightOK(f))f--;/* nothing cleared at or below the hashed floor: take the next cleared floor above it */if(!nightOK(f))for(f=h%CAMPAIGN_LEN;f<CAMPAIGN_LEN&&!nightOK(f);f++);if(!nightOK(f))return null;const ks=Object.keys(NIGHT_MODS);return {d,floor:f,mod:ks[(h>>>8)%ks.length]};}
 function nightHTML(){const ok=nightOK(JOBS.sel),q=dailyPick(),dd=saveObject(JOBS.daily)&&JOBS.daily.d===dayKey()?JOBS.daily:null;
  let h='<span>NIGHT 2</span><button data-nm="" class="'+(!NIGHTMOD?'on':'')+'">OFF</button>';
  for(const [k,m] of Object.entries(NIGHT_MODS))h+=`<button data-nm="${k}" class="${NIGHTMOD===k?'on':''}" style="${ok?'':'opacity:.4'}">${m.n}</button>`;
@@ -4954,7 +4969,7 @@ function drawHUD0(){const c=hctx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0
   if(!sticks.L&&!sticks.R&&g.time<6){c.font=VTF(20*u);c.globalAlpha=0.75;txt(c,'◀ MOVE',vw*0.22,vh*0.72,'#2de2e6','center',20*u);txt(c,'AIM + ATTACK ▶',vw*0.78,vh*0.72,'#ff5fb8','center',20*u);c.globalAlpha=1;}}}
 
 /* ================= FLOW ================= */
-const SCREENS=['sObj','sElev','sTitle','sHelp','sSelect','sBrief','sDead','sResults','sEnd','sPause','sPerk','sCar','sShop','sStore','sMorning','sEmpire','sStocks','sAct','sCall'];
+const SCREENS=['sObj','sElev','sTitle','sHelp','sSelect','sBrief','sDead','sResults','sEnd','sPause','sPerk','sCar','sShop','sStore','sMorning','sEmpire','sStocks','sAct','sCall','sSave'];
 function show(id){if(id==='sDead'||id==='sPause')WALK_ARM=performance.now()+500;SCREENS.forEach(s=>$(s).classList.toggle('on',s===id));if(id==='sTitle')syncResume();if(id)$('banner').classList.remove('on');}
 let bannerT=null,LASTBAN=null;function banner(a,b){LASTBAN=[a,b];const el=$('banner');el.innerHTML='<div class="b1">'+a+'</div>'+(b?'<div class="b2">'+b+'</div>':'');el.classList.add('on');clearTimeout(bannerT);bannerT=setTimeout(()=>el.classList.remove('on'),2400);}
 function updateSelect(){const c=CHARS[selIdx];const gb=$('cBig');gb.textContent=c.name;gb.dataset.t=c.name;$('cQuote').textContent=c.quote;$('cBioS').textContent='FILE · '+c.real.toUpperCase()+' · '+c.from.toUpperCase();$('cBio').textContent=c.bio;$('cPerk').innerHTML=c.perk;
@@ -5386,7 +5401,7 @@ const tbtn=(id,fn)=>{const el=$(id);el.addEventListener('touchstart',e=>{e.preve
 tbtn('bSpare',()=>pressed.spare=true);tbtn('bSlap',()=>pressed.slap=true);tbtn('bFinish',()=>pressed.finish=true);tbtn('bGrab',()=>pressed.grab=true);tbtn('bReload',()=>pressed.reload=true);tbtn('bSwap',()=>pressed.swap=true);tbtn('bPerk',()=>pressed.perk=true);tbtn('bCover',()=>pressed.cover=true);tbtn('bPause',()=>togglePause());tbtn('bUse',()=>pressed.grab=true);tbtn('bHubPause',()=>togglePause());tbtn('bRestart',()=>restart());
 
 /* ================= INPUT ================= */
-addEventListener('keydown',e=>{if(contextLost)return;keys[e.code]=true;if(state==='play'&&G&&G.seq&&!e.repeat&&(e.code==='Enter'||e.code==='Space'||e.code==='NumpadEnter'))G.seq.tap=true;// a quick tap can come and go between two slow frames
+addEventListener('keydown',e=>{if(contextLost)return;if(state==='savecode'){if(e.code==='Escape')saveCodeBack();return;}keys[e.code]=true;if(state==='play'&&G&&G.seq&&!e.repeat&&(e.code==='Enter'||e.code==='Space'||e.code==='NumpadEnter'))G.seq.tap=true;// a quick tap can come and go between two slow frames
 if(state==='objcard'){if(!e.repeat&&['Enter','Space','Escape','NumpadEnter','KeyE'].includes(e.code)){objCardGo();e.preventDefault();}return;}if(state==='actcard'||state==='call'){if(!e.repeat&&['Enter','Space','Escape','NumpadEnter','KeyE'].includes(e.code)){state==='call'?callGo():actCardGo();e.preventDefault();}return;}if(state==='morning'&&(e.code==='Enter'||e.code==='Space')){$('bMorning').click();e.preventDefault();return;}if(state==='empire'){if(!e.repeat)empKey(e);e.preventDefault();return;}if(state==='stocks'){if(!e.repeat)stkKey(e);e.preventDefault();return;}if(state==='carmenu'||state==='shop'||state==='store'){menuKey(e);e.preventDefault();return;}if((e.code==='Space'||e.code==='Enter')&&state==='play'&&G&&G.cine){cineSkip();e.preventDefault();return;}if(e.code==='Tab'&&state==='play'&&G&&G.def.hub){hubSkip();e.preventDefault();return;}if((e.code==='Enter'||e.code==='Space')&&state==='elev'){skipElev();e.preventDefault();return;}if(state==='perk'&&/^Digit[123]$/.test(e.code)){const cs=document.querySelectorAll('.pcard');const b=cs[+e.code.slice(5)-1];if(b)choosePerk(b.dataset.k);return;}if(padMode&&/^(Key[WASD]|Arrow)/.test(e.code))padMode=false;{const inJob=state==='play'&&G&&!G.def.hub;if(e.code==='KeyR'){if(inJob){if(!e.repeat)pressed.reload=true;}else pressed.restart=true;}if(e.code==='Backspace'&&G&&!G.def.hub&&(inJob||state==='dead'||state==='results')){pressed.restart=true;e.preventDefault();}if(e.code==='Tab'&&inJob){pressed.swap=true;e.preventDefault();}const dg=inJob&&/^(?:Digit|Numpad)([123])$/.exec(e.code);if(dg)pressed.slot=+dg[1];}if(e.code==='KeyE')pressed.grab=true;if(e.code==='KeyF')pressed.slap=true;if(e.code==='Space'&&SET.cover&&state==='play'&&G&&!G.def.hub){if(!e.repeat)pressed.cover=true;}else if(e.code==='Space'||e.code==='KeyQ')pressed.perk=true;if(e.code==='Escape'||e.code==='KeyP')pressed.pause=true;if(SETMENU&&e.code==='Escape')$('bSetBack').click();if(e.code==='KeyM')toggleMute();
  if((e.code==='Enter'||e.code==='Space')&&state==='title'){$('bStart').click();e.preventDefault();return;}
  if((e.code==='Enter'||e.code==='Space')&&state==='brief'){chatTap();e.preventDefault();return;}

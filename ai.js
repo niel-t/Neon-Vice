@@ -218,7 +218,7 @@ function updateEnemy(e,dt){const g=G,p=g.player,T=g.T||0;
   case 'distract':{const c=e.cashT;if(!c||c.life<=0){e.state='patrol';break;}const ddx=c.x-e.x,ddz=c.z-e.z,dd=Math.hypot(ddx,ddz);face=Math.atan2(ddx,ddz);if(dd>0.8){tvx=ddx/dd*2.2;tvz=ddz/dd*2.2;}break;}
   case 'search':{const r=AI.search(e,dt,2.6);tvx=r.vx;tvz=r.vz;face=r.face;if(r.end&&!AI.hunt(e)){e.state=e.wary?'idle':'patrol';e.turnT=0;e.searchT=0;}break;}
   case 'chase':{
-   if(e.kind==='spot'){e.aiming=true;if(see){face=gaze=ang;e.lock=(e.lock||0)+dt;if(e.lock>=1.15*Math.min(Dd().react,1.4)&&e.cd<=0&&Math.abs(angDiff(e.a,ang))<0.12){e.weapon.ammo=99;fireGun(e,e.weapon,false);e.cd=2.4;e.lock=0.3;}}
+   if(e.kind==='spot'){e.aiming=true;if(see){face=gaze=ang;e.lock=(e.lock||0)+dt;if(e.lock>=1.15*Math.min(Dd().react,1.4)&&e.cd<=0&&e.weapon&&!e.spared&&Math.abs(angDiff(e.a,ang))<0.12){e.weapon.ammo=99;fireGun(e,e.weapon,false);e.cd=2.4;e.lock=0.3;}}
     else{e.lock=Math.max(0,(e.lock||0)-dt*2);if(e.bl)face=gaze=Math.atan2(e.bl.x-e.x,e.bl.z-e.z);if(e.seeT>5){e.state='idle';e.turnT=0;}}break;}
    if(e.kind==='nade'&&e.cd<=0&&(e.react<=0||!see)){const b=e.bl,age=b?T-b.t:1e9,tx=see?p.x:b?b.x:0,tz=see?p.z:b?b.z:0,td=Math.hypot(tx-e.x,tz-e.z);
     if((see||age<2.5)&&td>3.2&&td<10.5){throwNade(e,'e',tx+rnd(-0.5,0.5),tz+rnd(-0.5,0.5));const n=g.nades[g.nades.length-1];n.dur=Math.max(1.05,n.dur*1.6);n.ring=1;e.atkT=e.atkDur=0.3;e.cd=3.2*Dd().ecd;}}
