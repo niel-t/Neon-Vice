@@ -32,6 +32,7 @@ function phoneApp(k){if(state!=='phone'||(typeof fading!=='undefined'&&fading))r
  if(k==='empire'){if(!empOpen())return phoneRender('The Empire opens after the Royal Flush.');PHONE_RET=true;state='carmenu';openEmpire();return;}
  if(k==='nine'){sfx('ring');state='play';show(null);SHOP_REMOTE=true;openShop();return;}
  if(k&&k.startsWith('o_')){const d=typeof OP_BY_ID!=='undefined'&&OP_BY_ID[k];if(!d||!missionUnlocked(k,missionCtx()))return phoneRender('Not yet.');state='play';show(null);if(typeof cruiseGo==='function')cruiseGo(k,d.name,'PERSONAL',d.area);else startMission(k);return;}
+ if(k==='tapes'){sfx('blip');$('phMsg').innerHTML=tapeListHTML()+`<div style="margin-top:6px"><b>TROPHIES ${trophyN()}/${TROPHIES.length}</b>${TROPHIES.map(t=>'<div style="text-align:left">'+(t.ok()?'<span style="color:#ffd36b">'+t.n+'</span>':'<span style="opacity:.45">? ? ?</span>')+'</div>').join('')}</div>`;return;}
  if(k==='heist'){if(typeof openHeist!=='function')return;openHeist();return;}
  if(k==='home'){if(!(G&&G.home!=null))return phoneRender('The home phone only works at home.');state='play';show(null);openStore('home');return;}}
 /* closeStocks / closeEmpire call this first: true when it took them back to the phone */
@@ -39,5 +40,5 @@ function phoneReturn(){if(!PHONE_RET)return false;PHONE_RET=false;state='phone';
 
 (function phoneWire(){if(typeof document==='undefined'||!document.getElementById('sPhone'))return;
  document.getElementById('bPhone').onclick=()=>openPhone();document.getElementById('phBack').onclick=()=>closePhone();
- for(const [id,k] of [['phStocks','stocks'],['phEmpire','empire'],['phNine','nine'],['phHome','home'],['phHeist','heist']])document.getElementById(id).onclick=()=>phoneApp(k);
+ for(const [id,k] of [['phStocks','stocks'],['phEmpire','empire'],['phNine','nine'],['phHome','home'],['phHeist','heist'],['phTapes','tapes']])document.getElementById(id).onclick=()=>phoneApp(k);
  const ops=document.getElementById('phOps');if(ops)ops.onclick=e=>{const b=e.target.closest('[data-op]');if(b)phoneApp(b.dataset.op);};})();
