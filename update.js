@@ -71,7 +71,7 @@ function updatePlayer(dt){const g=G,p=g.player,ch=CHARS[selIdx];
  let attacking=mouse.down&&!touchMode;
  if(padMode&&PAD.on){const m=Math.hypot(PAD.rx,PAD.ry);PAD.aim=m>0.3;if(PAD.aim)p.a=aimAssist(p,Math.atan2(PAD.rx,PAD.ry),0.32);else if(ml>0.2)p.a=Math.atan2(mx,mz);if(PAD.rt>0.3||PAD.b[5])attacking=true;}
  else if(sticks.R){const v=stickVec(sticks.R),m=Math.hypot(v[0],v[1]);if(m>0.2){let a=Math.atan2(v[0],v[1]);
-   let ba=null,bd=tsAssist();for(const e of g.enemies){if(!e.alive)continue;const dx=e.x-p.x,dz=e.z-p.z,d=Math.hypot(dx,dz);if(d>11)continue;const ea=Math.atan2(dx,dz),df=Math.abs(angDiff(a,ea));if(df<bd&&los(p.x,p.z,e.x,e.z)){bd=df;ba=ea;}}
+   let ba=null,bd=tsAssist();for(const e of g.enemies){if(!e.alive||e.sealed)continue;const dx=e.x-p.x,dz=e.z-p.z,d=Math.hypot(dx,dz);if(d>11)continue;const ea=Math.atan2(dx,dz),df=Math.abs(angDiff(a,ea));if(df<bd&&los(p.x,p.z,e.x,e.z)){bd=df;ba=ea;}}
    if(ba!==null)a=ba;p.a=a;}if(m>0.55)attacking=true;}
  else if(!touchMode&&mouse.active)p.a=Math.atan2(g.aimX-p.x,g.aimZ-p.z);
  else if(touchMode&&ml>0.2)p.a=Math.atan2(mx,mz);
@@ -277,6 +277,7 @@ function bulletLeg(b,rem){const g=G,p=g.player,ax=b.x,az=b.z,ev=balCrossings(g,b
  const hitR=(x,z,rr)=>{const t=(x-ax)*b.dx+(z-az)*b.dz,px=ax+b.dx*t-x,pz=az+b.dz*t-z,q=rr*rr-px*px-pz*pz;if(q<0)return null;const d=Math.max(0,t-Math.sqrt(q));return d<=rem&&t+Math.sqrt(q)>=0?d:null;};
  if(b.own==='p'){for(const e of g.enemies){if(!e.alive||b.hit.includes(e))continue;const d=hitR(e.x,e.z,e.r+0.07);if(d!==null)ev.push({t:'e',e,d});}}
  else if(p.alive){let d=null;for(const h of typeof playerHitPoints==='function'?playerHitPoints(p):[p]){const dh=hitR(h.x,h.z,h.r+0.04);if(dh!==null&&(d===null||dh<d))d=dh;}if(d!==null)ev.push({t:'p',d});}
+ {const jw=typeof jetWallAt==='function'?jetWallAt(g,ax,az,b.dx,b.dz,rem):null;if(jw!==null)ev.push({t:'jw',d:jw});}
  ev.sort((a,c)=>a.d-c.d);
  const moveTo=d=>{if(b.own==='p'&&typeof AI!=='undefined'&&AI.whiz)AI.whiz(b,ax,az,d);if(b.own==='p')for(let s=0.2;s<d;s+=0.2){b.x=ax+b.dx*s;b.z=az+b.dz*s;shootCorpse(b);}b.x=ax+b.dx*d;b.z=az+b.dz*d;if(b.own==='p')shootCorpse(b);};
  // low cover is fired over when the shooter or the standing target hugs it (W7 stance); crouched targets behind it are covered
@@ -289,6 +290,7 @@ function bulletLeg(b,rem){const g=G,p=g.player,ax=b.x,az=b.z,ev=balCrossings(g,b
  for(const v of ev){if(ex&&v.d>=ex.d1)return leave();if(v.d>rem&&!ex)break;
   if(v.t==='e'&&v.e.kind==='shield'&&shieldBlocks(v.e,b)){moveTo(v.d);sparks(b.x,0.9,b.z);sfx('ric',0.5);b.hit.push(v.e);AI.hurt(v.e,[b.dx,b.dz]);if(v.e.state!=='chase'){v.e.state='chase';v.e.react=0.4;v.e.seeT=0;}if(!G.shTip){G.shTip=1;popup(v.e.x,v.e.z,'BLOCKED! FLANK HIM','#ffd36b');}b.life=0;return 0;}
   if(v.t==='e'){hitEnemy(v.e,b.type,[b.dx,b.dz],BAL.damage(b.p,b.e));b.hit.push(v.e);shotEv(b,v.e.x,v.e.z,'ally',v.e);b.e-=BAL.BODY_J;if(b.e<BAL.EMIN){moveTo(v.d);b.life=0;return 0;}continue;}
+  if(v.t==='jw'){moveTo(v.d);jetWallHit(b);return 0;}
   if(v.t==='p'){moveTo(v.d);hurtPlayer([b.dx,b.dz],b.type,BAL.damage(b.p,b.e),{p:b.p,e:b.e});b.life=0;return 0;}
   const r=v.r;if(r.kind==='prop'&&!(g.plan?(g.plan.propH.get(r.ref)??0)>=1.2:TALL_FURN[g.furn[r.ref]])&&hugs(v))continue;
   const look=balLook(v.build),B=WORLD.materials.BUILD[v.build];let nx=r.nx,nz=r.nz;if(nx*b.dx+nz*b.dz>0){nx=-nx;nz=-nz;}
@@ -315,6 +317,7 @@ function updateBulletsW5(dt){const g=G;
 function updateBullets(dt){if(typeof BAL_LEGACY!=='undefined'&&(!BAL_LEGACY||G&&G.plan))return updateBulletsW5(dt);const g=G;for(const b of g.bullets){const dist=b.sp*dt,steps=Math.ceil(dist/0.2),st=dist/steps;
  for(let s=0;s<steps&&b.life>0;s++){const nx=b.x+b.dx*st,nz=b.z+b.dz*st;const ncx=Math.floor(nx),ncz=Math.floor(nz);
   const door=WORLD.cell.doorHit(g,b.x,b.z,nx,nz);
+  if(typeof jetWallAt==='function'){const jw=jetWallAt(g,b.x,b.z,b.dx,b.dz,st);if(jw!==null){b.x+=b.dx*jw;b.z+=b.dz*jw;jetWallHit(b);break;}}
   if(door){if(typeof doorShot==='function')doorShot(door.door,b);sparks(door.x+door.nx*0.05,0.74,door.z+door.nz*0.05,[0.7,0.5,0.3]);sfx('thud');b.life=0;break;}
   if(G.glassSet&&b.own==='p'&&hitGlass(ncx,ncz)){b.x=nx;b.z=nz;continue;}
   if(WORLD.cell.rayBlock(g,ncx,ncz,true)){const wall=WORLD.cell.rayBlock(g,ncx,ncz,false);const ocx=Math.floor(b.x),ocz=Math.floor(b.z);let wx,wz,nrx=0,nrz=0;

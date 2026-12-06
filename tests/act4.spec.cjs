@@ -166,6 +166,37 @@ test('act 4 floor 3: if the jet is not stopped in time it runs off the runway an
   await expect.poll(() => page.evaluate(() => ({ boom: G.jet.boom, crashed: G.jet.crashed, alive: G.player.alive })), { timeout: 20_000 }).toEqual({ boom: 1, crashed: 1, alive: false });
 });
 
+test('act 4 floor 3: back up the airstairs from off-centre, and Vale cannot be hit behind the sealed cockpit door until it is hacked', async ({ openGame }) => {
+  test.setTimeout(300_000);
+  const page = await openGame();
+  await page.evaluate(() => { NOARRIVE = true; startLevel(13); G.player.hp = 99; });
+  await toStairs(page, 'door');
+  await go(page, 'hangar');
+  await page.evaluate(() => { G.valeW.t = 0; G.valeW.n.path = []; });
+  await expect.poll(() => page.evaluate(() => G.valeW.aboard), { timeout: 30_000 }).toBe(true);
+  await toStairs(page, 'board');
+  await go(page, 'jet');
+  const freeze = () => page.evaluate(() => { const p = G.player; p.hp = p.maxhp = 99; for (const e of G.enemies) if (!e.boss) { e.spd = 0.0001; e.weapon = null; e.blind = true; e.state = 'idle'; } });
+  await freeze();
+  // Walking down the airstairs and back up, a step off the centre line used to leave you stuck against the hull at the foot of the stairs.
+  await page.evaluate(() => { const d = jetSkin(G, G.jetBody).doors[0], p = G.player; p.x = d.x - 0.45; p.z = d.z + d.d * 2.4; p.vx = p.vz = 0; keys[d.d > 0 ? 'KeyW' : 'KeyS'] = true; });
+  await expect.poll(() => page.evaluate(() => { const d = jetSkin(G, G.jetBody).doors[0], p = G.player; G.player.hp = 99; return (p.z - d.z) * d.d < -0.4 && liftAt(p.x, p.z) === JET_DECK; }), { timeout: 30_000 }).toBe(true);
+  await page.evaluate(() => { keys.KeyW = keys.KeyS = false; });
+  // The cockpit is sealed: Vale does not fight back, rounds stop at the bulkhead, and nothing hurts him.
+  const shoot = () => page.evaluate(() => { const p = G.player, D = G.jet.door, bo = G.boss; p.x = D.x - 1.2; p.z = bo.z; p.vx = p.vz = 0; p.a = Math.atan2(bo.x - p.x, bo.z - p.z); p.weapon = { type: 'pistol', ammo: 99 }; p.cd = 0; fireGun(p, p.weapon, true); return G.bullets.length; });
+  const hp0 = await page.evaluate(() => G.boss.hp);
+  for (let k = 0; k < 4; k++) { expect(await shoot()).toBeGreaterThan(0); await page.waitForFunction(() => !G.bullets.some(b => b.own === 'p'), null, { timeout: 15_000 }); }
+  expect(await page.evaluate(() => { hitEnemy(G.boss, 'pistol', [1, 0], 5); knockdown(G.boss, [1, 0]); killEnemy(G.boss, 'pistol', [1, 0]); return { hp: G.boss.hp, alive: G.boss.alive, aiming: !!G.boss.aiming, sealed: G.boss.sealed, wall: G.sealTip }; })).toEqual({ hp: hp0, alive: true, aiming: false, sealed: 1, wall: 1 });
+  // Once the door is hacked he is fair game.
+  await page.evaluate(() => { for (const e of G.enemies) if (e.alive && !e.boss) killEnemy(e, 'pistol', [0, 1]); });
+  await expect.poll(() => page.evaluate(() => G.jet.ph), { timeout: 20_000 }).toBe('roll');
+  await page.evaluate(() => { G.jet.hack = 1; G.jet.hacking = 1; const D = G.jet.door; G.player.x = D.x - 1.0; G.player.z = D.z; });
+  await expect.poll(() => page.evaluate(() => G.jet.ph), { timeout: 20_000 }).toBe('vale');
+  await page.evaluate(() => { G.boss.spd = 0.0001; G.player.hp = G.player.maxhp = 99; });
+  await shoot();
+  await expect.poll(() => page.evaluate(() => G.boss.alive && !G.mercy ? G.boss.hp : 'hit'), { timeout: 15_000 }).not.toBe(hp0);
+});
+
 test('act 4 sets: the garage stairs are corner staircases that come out in the same corner, and the hangar doors bring you in from the apron', async ({ openGame }) => {
   test.setTimeout(240_000);
   const page = await openGame();

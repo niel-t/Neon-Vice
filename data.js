@@ -287,7 +287,7 @@ const pdown=i=>PAD.on&&!!PAD.b[i]&&!PAD.pb[i];
 /* walking away abandons the run, so the pad shortcut needs a fresh X press made after the screen has been up for a moment (never a button still held from combat) */
 let WALK_ARM=0;const padWalk=()=>performance.now()>=WALK_ARM&&pdown(2);
 function rumble(st,wk,ms){if(touchMode&&typeof tsVibe==='function')tsVibe(ms*Math.max(st,wk)*0.25);if(!padMode||!PAD.gp)return;try{const a=PAD.gp.vibrationActuator;if(a&&a.playEffect)a.playEffect('dual-rumble',{startDelay:0,duration:ms,strongMagnitude:st,weakMagnitude:wk}).catch(()=>{});}catch(e){}}
-function aimAssist(p,a,max){let ba=null,bd=max;for(const e of G.enemies){if(!e.alive)continue;const dx=e.x-p.x,dz=e.z-p.z,d=Math.hypot(dx,dz);if(d>11)continue;const ea=Math.atan2(dx,dz),df=Math.abs(angDiff(a,ea));if(df<bd&&los(p.x,p.z,e.x,e.z)){bd=df;ba=ea;}}return ba===null?a:ba;}
+function aimAssist(p,a,max){let ba=null,bd=max;for(const e of G.enemies){if(!e.alive||e.sealed)continue;const dx=e.x-p.x,dz=e.z-p.z,d=Math.hypot(dx,dz);if(d>11)continue;const ea=Math.atan2(dx,dz),df=Math.abs(angDiff(a,ea));if(df<bd&&los(p.x,p.z,e.x,e.z)){bd=df;ba=ea;}}return ba===null?a:ba;}
 function padMenus(dt){if(!PAD.on)return;PAD.navT-=dt;const ax=PAD.gp.axes[0]||0;let dir=0;
  if(pdown(14))dir=-1;else if(pdown(15))dir=1;else if(Math.abs(ax)>0.6&&PAD.navT<=0)dir=Math.sign(ax);if(dir)PAD.navT=0.32;if(Math.abs(ax)<0.3)PAD.navT=0;
  const skip=()=>chatTap();

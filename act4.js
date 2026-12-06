@@ -169,6 +169,9 @@ function jetTick(dt,g){const J=g.jet,p=g.player,b=g.jetBody,bo=g.boss;if(!J||!b)
  else if(J.spd>0)J.spd=Math.max(0,J.spd-dt*(J.boom?9:4));
  J.dist=(J.dist||0)+J.spd*dt;
  if(J.spd>1&&!J.boom&&Math.random()<J.spd*dt*4)g.parts.push({t:'c',x:b.x0+0.3,y:1.1,z:b.cz+rnd(-0.5,0.5),vx:-J.spd*0.6,vy:rnd(0,0.2),vz:rnd(-0.2,0.2),s:0.07,c:[0.55,0.55,0.58],life:0.6});
+ /* the airstairs (parked, before the take-off run): the door is one cell wide, so on the stairs and in the doorway you are eased onto
+    its centre line; without this a step off-centre left you stuck against the hull at the foot of the stairs, unable to get back in */
+ if(!J.rolled&&p.alive)for(const d of jetSkin(g,b).doors){const t=(p.z-d.z)*d.d;if(t>-0.3&&t<2.4&&Math.abs(p.x-d.x)<1.1){const nx=p.x+(d.x-p.x)*Math.min(1,dt*7);if(!blk(g,nx,p.z))p.x=nx;}}
  /* stopped and rigged: walk to the cabin door to get out */
  if(J.stopped&&!J.out&&!J.boom&&p.alive){const d=jetSkin(g,b).doors[0];if(d&&Math.abs(p.x-d.x)<0.62&&Math.abs(p.z-d.z)<0.85){if(J.fuse>0)jetExit(g,d);else if((g.T||0)>(J.doorT||0)){J.doorT=(g.T||0)+2.5;popup(d.x,d.z-0.5,'OPEN THE FUEL VALVE FIRST','#ff8a95');sfx('blip');}}}
  /* the hack: stand at the door's panel; it pauses if you step away */
@@ -182,6 +185,11 @@ function jetTick(dt,g){const J=g.jet,p=g.player,b=g.jetBody,bo=g.boss;if(!J||!b)
   if(Math.ceil(J.fuse)!==s0&&J.fuse>0){popup(p.x,p.z-0.6,'FUEL  '+Math.ceil(J.fuse),'#ff8a95');sfx('blip');}
   if(J.fuse<=0){J.fuse=0;jetBoom(g);}}
  if(J.boom&&Math.random()<dt*40){const x=rnd(b.x0,b.x1),z=rnd(b.z0,b.z1);g.parts.push({t:'c',x,y:rnd(0.3,1.2),z,vx:rnd(-0.4,0.4),vy:rnd(1,2.6),vz:rnd(-0.4,0.4),s:rnd(0.08,0.16),c:Math.random()<0.6?[1,rnd(0.35,0.7),0.08]:[0.18,0.16,0.16],life:rnd(0.5,1.1)});}}
+/* the sealed cockpit: the bulkhead and the armoured door are flat cells in the map (the cabin is drawn by hand), so rounds would fly
+   over them. While the door is shut, a round that reaches the bulkhead's cabin face stops there: the distance along the shot, or null */
+function jetWallAt(g,ax,az,dx,dz,max){const J=g&&g.jet,b=g&&g.jetBody;if(!J||!b||!J.door||J.door.o>0||J.boom||Math.abs(dx)<1e-6)return null;
+ const X=b.x0+14,t=(X-ax)/dx;if(t<0||t>max)return null;const z=az+dz*t;return z>b.z0+1&&z<b.z1-1?t:null;}
+function jetWallHit(b){sparks(b.x,0.74+liftAt(b.x,b.z),b.z);sfx('ric',0.5);const g=G;if(!g.sealTip&&b.own==='p'){g.sealTip=1;popup(b.x,b.z-0.4,'ARMOURED COCKPIT: HACK THE DOOR','#ffd36b');}b.life=0;}
 function hackStart(p){const g=G,J=g.jet,D=J&&J.door;if(!D||J.ph!=='roll'||Math.hypot(p.x-D.x,p.z-D.z)>1.5)return false;J.hacking=1;J.hackWarn=0;popup(D.x,D.z-0.4,'HACKING '+Math.floor(J.hack*100)+'%','#7dff9a');sfx('blip');return true;}
 function brakesPull(p){const g=G,J=g.jet;if(!J||J.ph!=='stop'||Math.hypot(p.x-J.thr.x,p.z-J.thr.z)>1.3)return false;
  J.ph='stopped';J.stopped=1;J.roll=0;sfx('door');shake(0.6);banner('THE JET IS STOPPED',Math.ceil(J.crash)+' seconds of runway to spare. Open the fuel valve in the rear hold, then get out through the door.');
@@ -237,7 +245,8 @@ function drawJet(B,g,b,roof){const T=g.T||0,DK=JET_DECK,bx0=(x,y,z,sx,sy,sz,c,em
  /* the plane's shadow sits well clear of the flat j-cell tops (0.02): too close and the floor flickers on phones */
  bx0((b.x0+b.x1)/2,0.07,cz,b.x1-b.x0-0.6,0.01,b.z1-b.z0-0.3,[0.05,0.05,0.06]);
  /* the belly under the cabin floor, and the landing gear: a nose leg and two main legs under the wings, each with its wheels */
- bx(X0+L/2,-0.14,cz,L,0.28,w*0.92,sh);bx(X0+L/2,-0.3,cz,L*0.92,0.08,w*0.6,sg);
+ /* (the belly's top stays below the cabin floor: when both tops sat at the deck height the floor flickered through the white belly) */
+ bx(X0+L/2,-0.2,cz,L,0.26,w*0.92,sh);bx(X0+L/2,-0.34,cz,L*0.92,0.06,w*0.6,sg);
  const leg=(x,z,two)=>{bx0(x,DK*0.5,z,0.07,DK,0.07,[0.55,0.56,0.6]);bx0(x-0.12,DK*0.45,z,0.22,0.04,0.04,[0.55,0.56,0.6]);
   for(const o of two?[-0.13,0.13]:[0])bx0(x,0.14,z+o,0.28,0.28,0.1,[0.08,0.08,0.09]);bx0(x,0.14,z,0.1,0.1,two?0.34:0.12,[0.6,0.6,0.64]);};
  if(!boom){leg(X1-0.8,cz,true);for(const sd of [-1,1])leg(X0+L*0.48,cz+sd*w*0.42,true);}
@@ -277,7 +286,7 @@ function drawJet(B,g,b,roof){const T=g.T||0,DK=JET_DECK,bx0=(x,y,z,sx,sy,sz,c,em
 /* the cabin, fitted out like a private jet: club seats facing over walnut tables, a leather divan, the bar, the cockpit behind a
    bulkhead, gold on a pallet in the hold, a runner down the aisle and lights along the ceiling. The seat cells ('k') are solid. */
 function drawCabin(B,g,b,bx,bm){if(g.jet&&g.jet.boom)return;const at=(c,r)=>[b.x0+(c-10)+0.5,b.z0+(r-4)+0.5],T=g.T||0;
- {const S=jetSkin(g,b);for(let ix=b.x0+1;ix<b.x1-1;ix++)for(let iz=b.z0+1;iz<b.z1-1;iz++)if(!S.set.has(ix+','+iz))bx(ix+0.5,-0.03,iz+0.5,1.01,0.06,1.01,(ix+iz)%2?[0.3,0.2,0.24]:[0.33,0.22,0.26]);}
+ {const S=jetSkin(g,b);for(let ix=b.x0+1;ix<b.x1-1;ix++)for(let iz=b.z0+1;iz<b.z1-1;iz++)if(!S.set.has(ix+','+iz))bx(ix+0.5,-0.03,iz+0.5,1,0.06,1,(ix+iz)%2?[0.3,0.2,0.24]:[0.33,0.22,0.26]);}
  const lea=[0.86,0.79,0.64],lea2=[0.74,0.66,0.52],wal=[0.36,0.2,0.1],gold=[0.95,0.75,0.25],cream=[0.92,0.88,0.78];
  const seat=(c,r,d,col)=>{const [x,z]=at(c,r),cl=col||lea;bx(x,0.16,z,0.62,0.3,0.6,[0.25,0.22,0.2]);bx(x+d*0.04,0.36,z,0.58,0.12,0.56,cl);
   bx(x-d*0.27,0.66,z,0.14,0.62,0.56,cl);bx(x-d*0.3,0.98,z,0.12,0.18,0.34,lea2);for(const sd of [-1,1])bx(x,0.48,z+sd*0.3,0.56,0.12,0.08,lea2);};
@@ -313,7 +322,7 @@ function drawCabin(B,g,b,bx,bm){if(g.jet&&g.jet.boom)return;const at=(c,r)=>[b.x
  /* gold on a pallet in the hold */
  {const [x,z]=at(11,7);bx(x,0.06,z,0.8,0.12,0.8,[0.5,0.38,0.22]);for(let l=0;l<3;l++)for(let k=0;k<(3-l);k++)for(let m=0;m<2;m++)bx(x-0.2+k*0.2+l*0.1,0.17+l*0.09,z-0.12+m*0.24,0.17,0.08,0.2,gold,l===2);}
  /* the aisle runner and the ceiling lights */
- {const [x0,z]=at(11,6),[x1]=at(25,6);bx((x0+x1)/2,0.008,z,x1-x0+0.6,0.006,0.5,cream);for(const sd of [-1,1])bx((x0+x1)/2,0.01,z+sd*0.24,x1-x0+0.6,0.006,0.03,gold);
+ {const [x0,z]=at(11,6),[x1]=at(25,6);bx((x0+x1)/2,0.004,z,x1-x0+0.6,0.004,0.44,cream);for(const sd of [-1,1])bx((x0+x1)/2,0.004,z+sd*0.235,x1-x0+0.6,0.004,0.03,gold);
   for(let x=x0;x<=x1;x+=1.0)for(const sd of [-1,1])bx(x,1.08,z+sd*1.32,0.12,0.03,0.08,[1,0.92,0.75],true);}}
 /* the runway under the jet: asphalt, centre-line dashes, edge lines and lights, distance blocks. During the take-off run they all
    slide west past the jet (J.dist), so the plane reads as moving east down the runway. */

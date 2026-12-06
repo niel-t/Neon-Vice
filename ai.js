@@ -193,6 +193,8 @@ function visionHalfAngle(e){const k=e.kind==='dog'?0.35:0;return (e.state==='sea
 function updateEnemy(e,dt){const g=G,p=g.player,T=g.T||0;
  if(e.hitT>0)e.hitT-=dt;if(e.alertT>0)e.alertT-=dt;if(e.qT>0)e.qT-=dt;
  if(!e.alive){slideBody(e,dt);return;}
+ /* Vale behind the sealed cockpit door (act4.js): he sits at the controls until the door is hacked, he neither sees nor shoots you */
+ if(e.sealed){e.vx=e.vz=0;e.aiming=false;e.state='idle';moveChar(e,dt,false);return;}
  if(e.bribed){e.vx*=Math.exp(-dt*8);e.vz*=Math.exp(-dt*8);e.aiming=false;moveChar(e,dt,false);return;}
  if(e.down>0){e.down-=dt;if(e.fall!==undefined&&e.fall<1)e.fall=Math.min(1,e.fall+dt*5);e.vx*=Math.exp(-dt*5);e.vz*=Math.exp(-dt*5);moveChar(e,dt,false);if(e.down<=0){e.state='chase';e.react=0.6*Dd().react;e.seeT=0;e.a+=Math.PI;e.ga=e.a;}return;}
  e.cd-=dt;if(e.atkT>0)e.atkT-=dt;if(e.ga===undefined)e.ga=e.a;
