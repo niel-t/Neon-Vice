@@ -155,12 +155,12 @@ function at13(g,c,r){const b=g.jetBody;return [b.x0+(c-10)+0.5,b.z0+(r-4)+0.5];}
 const inJetB=(b,q)=>q.x>b.x0&&q.x<b.x1&&q.z>b.z0&&q.z<b.z1;
 function jetDoorSeal(g,on){const S=jetSkin(g,g.jetBody);for(const d of S.doors){const ix=Math.floor(d.x),iz=d.d>0?Math.floor(d.z):Math.floor(d.z)-1;g.solid[iz*g.W+ix]=on?1:0;}}
 function jetLabel(g){const J=g.jet,t=Math.max(0,Math.ceil(J.crash)),ts=' '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
- g.obj.label=J.ph==='guards'?'TAKE OUT VALE\'S BODYGUARDS':J.ph==='roll'?'HACK THE COCKPIT DOOR'+ts:J.ph==='vale'?'DEAL WITH VALE'+ts:J.ph==='stop'?'STOP THE JET'+ts:J.fuse>0||J.out?'GET OUT THROUGH THE DOOR':'OPEN THE FUEL VALVE';}
+ g.obj.label=J.ph==='guards'?'TAKE OUT VALE\'S BODYGUARDS':J.ph==='roll'?'HACK THE COCKPIT DOOR'+ts:J.ph==='duel'?(J.duel&&J.duel.st==='draw'?'SHOOT!':'STANDOFF: WAIT FOR "DRAW"'):J.ph==='vale'?'DEAL WITH VALE'+ts:J.ph==='stop'?'STOP THE JET'+ts:J.fuse>0||J.out?'GET OUT THROUGH THE DOOR':'OPEN THE FUEL VALVE';}
 function jetTick(dt,g){const J=g.jet,p=g.player,b=g.jetBody,bo=g.boss;if(!J||!b)return;
  if(J.ph==='guards'&&!g.enemies.some(e=>e.alive&&!e.boss&&!e.spared&&inJetB(b,e))){J.ph='roll';J.roll=1;J.rolled=1;J.spd=0;jetDoorSeal(g,true);sfx('boss');shake(0.5);jetLeaveTarmac(g);
   banner('THE JET IS ROLLING','Vale is at the controls behind a locked door. Hack it and stop the jet before it runs off the runway.');
   if(lexFate()==='spared')a4Later(g,1500,()=>popup(p.x,p.z-0.5,'LEX: "THAT DOOR HAS A SERVICE PANEL. HACK IT!"','#7dff9a'));}
- if(J.roll&&!J.stopped&&!J.boom){J.crash-=dt;J.rollT-=dt;if(J.rollT<=0){J.rollT=rnd(1.4,2.6);shake(0.25+0.25*(1-J.crash/A4_CRASH));rumble(0.4,0.4,200);}
+ if(J.roll&&!J.stopped&&!J.boom){if(J.ph!=='duel')J.crash-=dt;J.rollT-=dt;if(J.rollT<=0){J.rollT=rnd(1.4,2.6);shake(0.25+0.25*(1-J.crash/A4_CRASH));rumble(0.4,0.4,200);}
   const s0=Math.ceil(J.crash+dt);if(Math.ceil(J.crash)!==s0&&J.crash<=10&&J.crash>0){popup(p.x,p.z-0.6,'RUNWAY END  '+Math.ceil(J.crash),'#ff8a95');sfx('blip');}
   J.spd=Math.min(A4_VMAX,J.spd+dt*0.3);
   if(p.alive&&inJetB(b,p)&&!blk(g,p.x-dt*0.45,p.z))p.x-=dt*0.45;
@@ -169,19 +169,58 @@ function jetTick(dt,g){const J=g.jet,p=g.player,b=g.jetBody,bo=g.boss;if(!J||!b)
  else if(J.spd>0)J.spd=Math.max(0,J.spd-dt*(J.boom?9:4));
  J.dist=(J.dist||0)+J.spd*dt;
  if(J.spd>1&&!J.boom&&Math.random()<J.spd*dt*4)g.parts.push({t:'c',x:b.x0+0.3,y:1.1,z:b.cz+rnd(-0.5,0.5),vx:-J.spd*0.6,vy:rnd(0,0.2),vz:rnd(-0.2,0.2),s:0.07,c:[0.55,0.55,0.58],life:0.6});
+ /* the airstairs (parked, before the take-off run): the door is one cell wide, so on the stairs and in the doorway you are eased onto
+    its centre line; without this a step off-centre left you stuck against the hull at the foot of the stairs, unable to get back in */
+ if(!J.rolled&&p.alive)for(const d of jetSkin(g,b).doors){const t=(p.z-d.z)*d.d;if(t>-0.3&&t<2.4&&Math.abs(p.x-d.x)<1.1){const nx=p.x+(d.x-p.x)*Math.min(1,dt*7);if(!blk(g,nx,p.z))p.x=nx;}}
  /* stopped and rigged: walk to the cabin door to get out */
  if(J.stopped&&!J.out&&!J.boom&&p.alive){const d=jetSkin(g,b).doors[0];if(d&&Math.abs(p.x-d.x)<0.62&&Math.abs(p.z-d.z)<0.85){if(J.fuse>0)jetExit(g,d);else if((g.T||0)>(J.doorT||0)){J.doorT=(g.T||0)+2.5;popup(d.x,d.z-0.5,'OPEN THE FUEL VALVE FIRST','#ff8a95');sfx('blip');}}}
  /* the hack: stand at the door's panel; it pauses if you step away */
  const D=J.door;if(D&&J.ph==='roll'&&J.hacking){if(Math.hypot(p.x-D.x,p.z-D.z)<1.7&&p.alive){const h0=Math.floor(J.hack*5);J.hack=Math.min(1,J.hack+dt/A4_HACK);if(Math.floor(J.hack*5)!==h0&&J.hack<1){popup(D.x,D.z-0.4,'HACKING '+Math.floor(J.hack*100)+'%','#7dff9a');sfx('blip');}
-   if(J.hack>=1){J.ph='vale';J.hacking=0;D.o=0.001;g.solid[D.iz*g.W+D.ix]=0;sfx('door');banner('THE DOOR IS OPEN','Vale is at the controls.');if(bo&&bo.alive){bo.spd=bo.spd0||bo.spd;bo.sealed=0;bo.state='chase';bo.seeT=0;AI.know(bo,AI.belief.make(p.x,p.z,g.T||0,'call'));popup(bo.x,bo.z-0.4,'"YOU\'RE TOO LATE. WE\'RE GOING UP."','#ffd36b');}}}
+   if(J.hack>=1){J.hacking=0;D.o=0.001;g.solid[D.iz*g.W+D.ix]=0;sfx('door');if(bo&&bo.alive)duelStart(g);else J.ph='vale';}}
   else if(!J.hackWarn){J.hackWarn=1;popup(D.x,D.z-0.4,'HACK PAUSED','#ff8a95');}}
  if(D&&D.o>0&&D.o<1)D.o=Math.min(1,D.o+dt*1.5);
+ if(J.ph==='duel')duelTick(dt,g);
  if(J.ph==='vale'&&bo&&(!bo.alive||bo.spared)&&!g.fin&&!g.mercy){J.ph='stop';banner('NOW STOP THE JET','The throttles on the centre pedestal. Pull them back.');}
  jetLabel(g);
  if(J.fuse>0){const s0=Math.ceil(J.fuse);J.fuse-=dt;if(Math.random()<dt*20&&J.valve)g.parts.push({t:'c',x:J.valve.x+rnd(-0.4,0.4),y:0.05,z:J.valve.z+rnd(-0.4,0.4),vx:rnd(-0.3,0.3),vy:rnd(0.1,0.4),vz:rnd(-0.3,0.3),s:0.06,c:[0.55,0.45,0.2],life:0.9});
   if(Math.ceil(J.fuse)!==s0&&J.fuse>0){popup(p.x,p.z-0.6,'FUEL  '+Math.ceil(J.fuse),'#ff8a95');sfx('blip');}
   if(J.fuse<=0){J.fuse=0;jetBoom(g);}}
  if(J.boom&&Math.random()<dt*40){const x=rnd(b.x0,b.x1),z=rnd(b.z0,b.z1);g.parts.push({t:'c',x,y:rnd(0.3,1.2),z,vx:rnd(-0.4,0.4),vy:rnd(1,2.6),vz:rnd(-0.4,0.4),s:rnd(0.08,0.16),c:Math.random()<0.6?[1,rnd(0.35,0.7),0.08]:[0.18,0.16,0.16],life:rnd(0.5,1.1)});}}
+/* the sealed cockpit: the bulkhead and the armoured door are flat cells in the map (the cabin is drawn by hand), so rounds would fly
+   over them. While the door is shut, a round that reaches the bulkhead's cabin face stops there: the distance along the shot, or null */
+function jetWallAt(g,ax,az,dx,dz,max){const J=g&&g.jet,b=g&&g.jetBody;if(!J||!b||!J.door||J.door.o>0||J.boom||Math.abs(dx)<1e-6)return null;
+ const X=b.x0+14,t=(X-ax)/dx;if(t<0||t>max)return null;const z=az+dz*t;return z>b.z0+1&&z<b.z1-1?t:null;}
+function jetWallHit(b){sparks(b.x,0.74+liftAt(b.x,b.z),b.z);sfx('ric',0.5);const g=G;if(!g.sealTip&&b.own==='p'){g.sealTip=1;popup(b.x,b.z-0.4,'ARMOURED COCKPIT: HACK THE DOOR','#ffd36b');}b.life=0;}
+/* THE STANDOFF (Tristan, 2026-12-06: a fight with Vale adds nothing). The hacked door slides open and Vale turns in the pilot's seat
+   with his gold Colt on you. Nobody moves while you talk (the take-off clock is held). Then a pause, then DRAW!: whoever shoots first
+   wins. Fire inside the window and your round takes him down, begging (the spare/finish choice, as before; it does not count as
+   shooting him for the accident). Too slow, or fire before DRAW, and Vale shoots you. The window is wider on easy and on touch. */
+const DUEL_LINES=[['CONRAD VALE','"Every man has a price. Name yours."'],['YOU','"You stole from the Family, Conrad."'],['CONRAD VALE','"I invested it. There\'s a difference."'],['YOU','"Not where I come from."']],DUEL_GAP=2.6;
+function duelWin(){return clamp(0.55*Dd().react,0.5,1.1)+(typeof touchMode!=='undefined'&&touchMode?0.2:0);}
+function duelStart(g){const J=g.jet,bo=g.boss;J.ph='duel';J.duel={t:0,k:0,st:'talk',held:true,drawAt:0,dt:0};bo.duel=1;bo.state='idle';bo.vx=bo.vz=0;
+ banner('THE DOOR IS OPEN','Vale has his gun on you. Nobody move.');sfx('boss');}
+function duelFace(g){const p=g.player,bo=g.boss;bo.a=bo.ga=Math.atan2(p.x-bo.x,p.z-bo.z);p.a=Math.atan2(bo.x-p.x,bo.z-p.z);}
+function duelTick(dt,g){const J=g.jet,Du=J.duel,bo=g.boss,p=g.player;if(!Du||Du.st==='done')return;
+ if(!bo||!bo.alive||!p.alive){Du.st='done';J.ph='vale';return;}
+ Du.t+=dt;duelFace(g);
+ if(Du.st==='talk'){const k=Math.floor((Du.t-0.6)/DUEL_GAP);if(Du.t>=0.6&&k>=Du.k&&Du.k<DUEL_LINES.length){const L=DUEL_LINES[Du.k++];banner(L[0],L[1]);sfx('blip');}
+  if(Du.t>=0.6+DUEL_LINES.length*DUEL_GAP){Du.st='wait';Du.drawAt=Du.t+rnd(1.2,2.6);banner('...','Wait for it.');}}
+ else if(Du.st==='wait'){if(Du.t>=Du.drawAt){Du.st='draw';Du.dt=0;banner('DRAW!','');sfx('alert');shake(0.3);rumble(0.5,0.5,120);}}
+ else if(Du.st==='draw'){Du.dt+=dt;if(Du.dt>duelWin())duelLose(g,'VALE WAS FASTER');}}
+/* the attack button during the standoff (update.js): only a fresh press counts, held fire from before does nothing */
+function duelInput(g,att){const Du=g.jet&&g.jet.duel;if(!Du||Du.st==='done'){return;}const press=att&&!Du.held;Du.held=att;if(!press)return;
+ if(Du.st==='talk'){if((g.T||0)>(Du.noT||0)){Du.noT=(g.T||0)+1.5;popup(g.player.x,g.player.z-0.5,'NOT YET','#ff8a95');}return;}
+ if(Du.st==='wait'){duelLose(g,'YOU FLINCHED');return;}
+ if(Du.st==='draw')duelWon(g);}
+function duelWon(g){const J=g.jet,Du=J.duel,bo=g.boss,p=g.player;Du.st='done';J.ph='vale';bo.duel=0;bo.sealed=0;duelFace(g);
+ const w=p.weapon&&WD[p.weapon.type],gun=w&&!w.melee?p.weapon.type:'pistol';p.atkT=p.atkDur=0.08;sfx((WD[gun]&&WD[gun].snd)||'pistol');shake(0.3);
+ popup(p.x,p.z-0.6,'FASTER  '+Math.round(Du.dt*1000)+' MS','#7dff9a');
+ const dir=[Math.sin(p.a),Math.cos(p.a)];bloodBurst(bo.x,0.7+liftAt(bo.x,bo.z),bo.z,dir,8,2);
+ /* winged, not killed: he drops and begs (spare = 1, finish = 2) */
+ bo.weapon=null;killEnemy(bo,gun,dir);}
+function duelLose(g,why){const J=g.jet,Du=J.duel,bo=g.boss,p=g.player;Du.st='done';bo.duel=0;duelFace(g);const bt=bo.weapon&&WD[bo.weapon.type]&&!WD[bo.weapon.type].melee?bo.weapon.type:'pistol';sfx(WD[bt].snd||'pistol');shake(0.5);
+ popup(bo.x,bo.z-0.5,why,'#ff8a95');if(bo.weapon)bo.atkT=bo.atkDur=0.08;
+ if(p.alive){p.armor=0;p.armorT=0;const d=[Math.sin(bo.a),Math.cos(bo.a)];for(let k=0;k<8&&p.alive;k++){p.armorT=0;hurtPlayer(d,bt,99);}}}
 function hackStart(p){const g=G,J=g.jet,D=J&&J.door;if(!D||J.ph!=='roll'||Math.hypot(p.x-D.x,p.z-D.z)>1.5)return false;J.hacking=1;J.hackWarn=0;popup(D.x,D.z-0.4,'HACKING '+Math.floor(J.hack*100)+'%','#7dff9a');sfx('blip');return true;}
 function brakesPull(p){const g=G,J=g.jet;if(!J||J.ph!=='stop'||Math.hypot(p.x-J.thr.x,p.z-J.thr.z)>1.3)return false;
  J.ph='stopped';J.stopped=1;J.roll=0;sfx('door');shake(0.6);banner('THE JET IS STOPPED',Math.ceil(J.crash)+' seconds of runway to spare. Open the fuel valve in the rear hold, then get out through the door.');
@@ -237,7 +276,8 @@ function drawJet(B,g,b,roof){const T=g.T||0,DK=JET_DECK,bx0=(x,y,z,sx,sy,sz,c,em
  /* the plane's shadow sits well clear of the flat j-cell tops (0.02): too close and the floor flickers on phones */
  bx0((b.x0+b.x1)/2,0.07,cz,b.x1-b.x0-0.6,0.01,b.z1-b.z0-0.3,[0.05,0.05,0.06]);
  /* the belly under the cabin floor, and the landing gear: a nose leg and two main legs under the wings, each with its wheels */
- bx(X0+L/2,-0.14,cz,L,0.28,w*0.92,sh);bx(X0+L/2,-0.3,cz,L*0.92,0.08,w*0.6,sg);
+ /* (the belly's top stays below the cabin floor: when both tops sat at the deck height the floor flickered through the white belly) */
+ bx(X0+L/2,-0.2,cz,L,0.26,w*0.92,sh);bx(X0+L/2,-0.34,cz,L*0.92,0.06,w*0.6,sg);
  const leg=(x,z,two)=>{bx0(x,DK*0.5,z,0.07,DK,0.07,[0.55,0.56,0.6]);bx0(x-0.12,DK*0.45,z,0.22,0.04,0.04,[0.55,0.56,0.6]);
   for(const o of two?[-0.13,0.13]:[0])bx0(x,0.14,z+o,0.28,0.28,0.1,[0.08,0.08,0.09]);bx0(x,0.14,z,0.1,0.1,two?0.34:0.12,[0.6,0.6,0.64]);};
  if(!boom){leg(X1-0.8,cz,true);for(const sd of [-1,1])leg(X0+L*0.48,cz+sd*w*0.42,true);}
@@ -277,7 +317,7 @@ function drawJet(B,g,b,roof){const T=g.T||0,DK=JET_DECK,bx0=(x,y,z,sx,sy,sz,c,em
 /* the cabin, fitted out like a private jet: club seats facing over walnut tables, a leather divan, the bar, the cockpit behind a
    bulkhead, gold on a pallet in the hold, a runner down the aisle and lights along the ceiling. The seat cells ('k') are solid. */
 function drawCabin(B,g,b,bx,bm){if(g.jet&&g.jet.boom)return;const at=(c,r)=>[b.x0+(c-10)+0.5,b.z0+(r-4)+0.5],T=g.T||0;
- {const S=jetSkin(g,b);for(let ix=b.x0+1;ix<b.x1-1;ix++)for(let iz=b.z0+1;iz<b.z1-1;iz++)if(!S.set.has(ix+','+iz))bx(ix+0.5,-0.03,iz+0.5,1.01,0.06,1.01,(ix+iz)%2?[0.3,0.2,0.24]:[0.33,0.22,0.26]);}
+ {const S=jetSkin(g,b);for(let ix=b.x0+1;ix<b.x1-1;ix++)for(let iz=b.z0+1;iz<b.z1-1;iz++)if(!S.set.has(ix+','+iz))bx(ix+0.5,-0.03,iz+0.5,1,0.06,1,(ix+iz)%2?[0.3,0.2,0.24]:[0.33,0.22,0.26]);}
  const lea=[0.86,0.79,0.64],lea2=[0.74,0.66,0.52],wal=[0.36,0.2,0.1],gold=[0.95,0.75,0.25],cream=[0.92,0.88,0.78];
  const seat=(c,r,d,col)=>{const [x,z]=at(c,r),cl=col||lea;bx(x,0.16,z,0.62,0.3,0.6,[0.25,0.22,0.2]);bx(x+d*0.04,0.36,z,0.58,0.12,0.56,cl);
   bx(x-d*0.27,0.66,z,0.14,0.62,0.56,cl);bx(x-d*0.3,0.98,z,0.12,0.18,0.34,lea2);for(const sd of [-1,1])bx(x,0.48,z+sd*0.3,0.56,0.12,0.08,lea2);};
@@ -313,7 +353,7 @@ function drawCabin(B,g,b,bx,bm){if(g.jet&&g.jet.boom)return;const at=(c,r)=>[b.x
  /* gold on a pallet in the hold */
  {const [x,z]=at(11,7);bx(x,0.06,z,0.8,0.12,0.8,[0.5,0.38,0.22]);for(let l=0;l<3;l++)for(let k=0;k<(3-l);k++)for(let m=0;m<2;m++)bx(x-0.2+k*0.2+l*0.1,0.17+l*0.09,z-0.12+m*0.24,0.17,0.08,0.2,gold,l===2);}
  /* the aisle runner and the ceiling lights */
- {const [x0,z]=at(11,6),[x1]=at(25,6);bx((x0+x1)/2,0.008,z,x1-x0+0.6,0.006,0.5,cream);for(const sd of [-1,1])bx((x0+x1)/2,0.01,z+sd*0.24,x1-x0+0.6,0.006,0.03,gold);
+ {const [x0,z]=at(11,6),[x1]=at(25,6);bx((x0+x1)/2,0.004,z,x1-x0+0.6,0.004,0.44,cream);for(const sd of [-1,1])bx((x0+x1)/2,0.004,z+sd*0.235,x1-x0+0.6,0.004,0.03,gold);
   for(let x=x0;x<=x1;x+=1.0)for(const sd of [-1,1])bx(x,1.08,z+sd*1.32,0.12,0.03,0.08,[1,0.92,0.75],true);}}
 /* the runway under the jet: asphalt, centre-line dashes, edge lines and lights, distance blocks. During the take-off run they all
    slide west past the jet (J.dist), so the plane reads as moving east down the runway. */
