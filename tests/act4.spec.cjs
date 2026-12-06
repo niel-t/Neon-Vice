@@ -99,11 +99,22 @@ test('act 4 floor 3: Vale walks to his jet, the stairs open when he is aboard, h
   // The hack: CTX at the door's panel, then hold position until it opens.
   const h = await page.evaluate(() => { const p = G.player, D = G.jet.door; p.x = D.x - 1.0; p.z = D.z; const l = ctxAction(p).l; playerGrab(p); G.jet.hack = 0.9; return { l, hacking: G.jet.hacking }; });
   expect(h).toEqual({ l: 'HACK', hacking: 1 });
-  await expect.poll(() => page.evaluate(() => G.jet.ph), { timeout: 30_000 }).toBe('vale');
+  await expect.poll(() => page.evaluate(() => G.jet.ph), { timeout: 30_000 }).toBe('duel');
   expect(await page.evaluate(() => G.solid[G.jet.door.iz * G.W + G.jet.door.ix])).toBe(0);
-  // Vale goes down and begs; finished bare-handed it counts as by hand, and the finisher plays.
-  await page.evaluate(() => { killEnemy(G.boss, 'pistol', [0, 1]); });
-  expect(await page.evaluate(() => !!G.mercy && G.boss.alive)).toBe(true);
+  // The standoff: nobody moves and the take-off clock is held while they talk; firing early in the talk does nothing.
+  const c0 = await page.evaluate(() => { G.player.hp = 99; mouse.down = true; return G.jet.crash; });
+  await page.waitForFunction(() => G.jet.duel.k >= 2, null, { timeout: 30_000 });
+  expect(await page.evaluate(() => { mouse.down = false; return { ph: G.jet.ph, st: G.jet.duel.st, alive: G.player.alive, hp: G.boss.hp > 1 }; })).toEqual({ ph: 'duel', st: 'talk', alive: true, hp: true });
+  expect(await page.evaluate(() => G.jet.crash)).toBe(c0);
+  // DRAW: the first shot inside the window wins, and Vale goes down and begs.
+  await page.evaluate(() => { const D = G.jet.duel; D.k = DUEL_LINES.length; D.t = 0.6 + DUEL_LINES.length * DUEL_GAP; });
+  await page.waitForFunction(() => G.jet.duel.st === 'wait', null, { timeout: 15_000 });
+  await page.evaluate(() => { G.jet.duel.drawAt = G.jet.duel.t; });
+  await page.waitForFunction(() => G.jet.duel.st === 'draw', null, { timeout: 15_000 });
+  await page.evaluate(() => { mouse.down = true; });
+  await expect.poll(() => page.evaluate(() => ({ ph: G.jet.ph, mercy: !!G.mercy, alive: G.boss.alive, me: G.player.alive })), { timeout: 15_000 }).toEqual({ ph: 'vale', mercy: true, alive: true, me: true });
+  // Finished bare-handed it counts as by hand (the standoff shot only winged him), and the finisher plays.
+  await page.evaluate(() => { mouse.down = false; });
   await page.evaluate(() => { G.player.weapon = null; G.mercy.t = 2; keys.Digit2 = true; });
   await expect.poll(() => page.evaluate(() => !G.mercy && !G.boss.alive), { timeout: 20_000 }).toBe(true);
   await page.evaluate(() => { keys.Digit2 = false; while (G.fin) { G.fin.t = 2; pressed.grab = true; updateFin(0.01); pressed.grab = false; } });
@@ -147,8 +158,8 @@ test('act 4 floor 3: spare Vale, he walks out with you and the jet still goes up
   const page = await openGame();
   await toJet(page);
   await page.evaluate(() => { G.jet.hack = 1; G.jet.hacking = 1; const D = G.jet.door; G.player.x = D.x - 1.0; G.player.z = D.z; });
-  await expect.poll(() => page.evaluate(() => G.jet.ph), { timeout: 20_000 }).toBe('vale');
-  await page.evaluate(() => { killEnemy(G.boss, 'pistol', [0, 1]); G.mercy.t = 2; keys.Digit1 = true; });
+  await expect.poll(() => page.evaluate(() => G.jet.ph), { timeout: 20_000 }).toBe('duel');
+  await page.evaluate(() => { duelWon(G); G.mercy.t = 2; keys.Digit1 = true; });
   await expect.poll(() => page.evaluate(() => ({ m: !!G.mercy, spared: !!G.boss.spared, ph: G.jet.ph })), { timeout: 20_000 }).toEqual({ m: false, spared: true, ph: 'stop' });
   await page.evaluate(() => { keys.Digit1 = false; G.items = []; const t = G.jet.thr; G.player.x = t.x - 0.8; G.player.z = t.z; playerGrab(G.player); });
   expect(await page.evaluate(() => ({ stopped: G.jet.stopped, cuffed: G.boss.cuffed }))).toEqual({ stopped: 1, cuffed: 1 });
@@ -191,10 +202,26 @@ test('act 4 floor 3: back up the airstairs from off-centre, and Vale cannot be h
   await page.evaluate(() => { for (const e of G.enemies) if (e.alive && !e.boss) killEnemy(e, 'pistol', [0, 1]); });
   await expect.poll(() => page.evaluate(() => G.jet.ph), { timeout: 20_000 }).toBe('roll');
   await page.evaluate(() => { G.jet.hack = 1; G.jet.hacking = 1; const D = G.jet.door; G.player.x = D.x - 1.0; G.player.z = D.z; });
-  await expect.poll(() => page.evaluate(() => G.jet.ph), { timeout: 20_000 }).toBe('vale');
-  await page.evaluate(() => { G.boss.spd = 0.0001; G.player.hp = G.player.maxhp = 99; });
-  await shoot();
-  await expect.poll(() => page.evaluate(() => G.boss.alive && !G.mercy ? G.boss.hp : 'hit'), { timeout: 15_000 }).not.toBe(hp0);
+  await expect.poll(() => page.evaluate(() => G.jet.ph), { timeout: 20_000 }).toBe('duel');
+  // In the standoff he is still behind his armour until somebody draws: a shot fired now is swallowed.
+  expect(await page.evaluate(() => { G.player.hp = G.player.maxhp = 99; hitEnemy(G.boss, 'pistol', [1, 0], 5); return { hp: G.boss.hp, aiming: !!G.boss.aiming }; })).toEqual({ hp: hp0, aiming: true });
+  await page.evaluate(() => duelWon(G));
+  expect(await page.evaluate(() => ({ mercy: !!G.mercy, sealed: G.boss.sealed, ph: G.jet.ph }))).toEqual({ mercy: true, sealed: 0, ph: 'vale' });
+});
+
+test('act 4 floor 3: lose the standoff by firing before DRAW or by being too slow, and Vale shoots you', async ({ openGame }) => {
+  test.setTimeout(240_000);
+  for (const way of ['flinch', 'slow']) {
+    const page = await openGame();
+    await toJet(page);
+    await page.evaluate(() => { G.jet.hack = 1; G.jet.hacking = 1; const D = G.jet.door; G.player.x = D.x - 1.0; G.player.z = D.z; });
+    await expect.poll(() => page.evaluate(() => G.jet.ph), { timeout: 20_000 }).toBe('duel');
+    await page.evaluate(() => { const D = G.jet.duel; D.k = DUEL_LINES.length; D.t = 0.6 + DUEL_LINES.length * DUEL_GAP; });
+    await page.waitForFunction(() => G.jet.duel.st === 'wait', null, { timeout: 15_000 });
+    if (way === 'flinch') await page.evaluate(() => { G.jet.duel.drawAt = 1e9; G.jet.duel.held = false; duelInput(G, true); });
+    else await page.evaluate(() => { G.jet.duel.drawAt = G.jet.duel.t; });
+    await expect.poll(() => page.evaluate(() => ({ me: G.player.alive, vale: G.boss.alive && !G.mercy })), { timeout: 20_000 }).toEqual({ me: false, vale: true });
+  }
 });
 
 test('act 4 sets: the garage stairs are corner staircases that come out in the same corner, and the hangar doors bring you in from the apron', async ({ openGame }) => {

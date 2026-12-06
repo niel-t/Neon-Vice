@@ -61,6 +61,7 @@ function updatePlayer(dt){const g=G,p=g.player,ch=CHARS[selIdx];
  let mx=0,mz=0;if(keys.KeyW||keys.ArrowUp)mz-=1;if(keys.KeyS||keys.ArrowDown)mz+=1;if(keys.KeyA||keys.ArrowLeft)mx-=1;if(keys.KeyD||keys.ArrowRight)mx+=1;
  if(sticks.L){const v=stickVec(sticks.L);mx+=v[0];mz+=v[1];}if(padMode&&PAD.on){mx+=PAD.lx;mz+=PAD.ly;}const ml=Math.hypot(mx,mz);if(ml>1){mx/=ml;mz/=ml;}if(g.seatP&&ml>0.3)seatUp(g);
  if(p.exec>0){p.exec=Math.max(0,p.exec-dt);mx=mz=0;} // clamp: a leftover negative timer is truthy and used to block every floor change
+ if(g.jet&&g.jet.ph==='duel')mx=mz=0; // the cockpit standoff (act4.js): nobody moves
  const cs=playerCover(p,mx,mz,dt);
  const sraw=sticks.L?Math.hypot(sticks.L.x-sticks.L.ox,sticks.L.y-sticks.L.oy):0;const wantS=!cs&&(keys.ShiftLeft||keys.ShiftRight||(padMode&&PAD.on&&(PAD.b[4]||PAD.b[10]))||sraw>68)&&ml>0.3;
  if(p.stam===undefined){p.stam=1;p.stamT=0;}p.sprinting=wantS&&p.stam>0.02&&!p.tired&&!(p.exec>0);
@@ -91,6 +92,7 @@ function updatePlayer(dt){const g=G,p=g.player,ch=CHARS[selIdx];
     if(same&&it.ammo<=0)g.items.splice(g.items.indexOf(it),1);if(shared&&hw&&hw.cal===id.cal&&p.weapon.ammo<=0)reloadStart(p);
     sfx('pick');popup(p.x,p.z,'+'+add+' '+(shared?CAL[id.cal].name:'AMMO'),'#ffd36b');break;}}
  if(p.burstQ>0){p.burstT-=dt;if(p.burstT<=0&&p.weapon&&p.weapon.type==='m16'&&p.weapon.ammo>0){fireGun(p,p.weapon,true);p.burstQ--;p.burstT=0.065;p.cd=WD.m16.cd;}else if(!p.weapon||p.weapon.type!=='m16')p.burstQ=0;}
+ if(g.jet&&g.jet.ph==='duel'&&typeof duelInput==='function'){duelInput(g,attacking);attacking=false;}
  if(g.def.hub&&g.rangeOn&&p.weapon&&attacking&&p.cd<=0&&!(p.burstQ>0)&&p.weapon.ammo>0)playerAttack(p);/* Nine's range (gunshop.js) */
  if(!g.def.hub){if(attacking&&p.cd<=0&&!(p.exec>0)&&!(p.burstQ>0))playerAttack(p);
  if(pressed.grab)playerGrab(p);if(pressed.perk)playerPerk(p);

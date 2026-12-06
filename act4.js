@@ -155,12 +155,12 @@ function at13(g,c,r){const b=g.jetBody;return [b.x0+(c-10)+0.5,b.z0+(r-4)+0.5];}
 const inJetB=(b,q)=>q.x>b.x0&&q.x<b.x1&&q.z>b.z0&&q.z<b.z1;
 function jetDoorSeal(g,on){const S=jetSkin(g,g.jetBody);for(const d of S.doors){const ix=Math.floor(d.x),iz=d.d>0?Math.floor(d.z):Math.floor(d.z)-1;g.solid[iz*g.W+ix]=on?1:0;}}
 function jetLabel(g){const J=g.jet,t=Math.max(0,Math.ceil(J.crash)),ts=' '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
- g.obj.label=J.ph==='guards'?'TAKE OUT VALE\'S BODYGUARDS':J.ph==='roll'?'HACK THE COCKPIT DOOR'+ts:J.ph==='vale'?'DEAL WITH VALE'+ts:J.ph==='stop'?'STOP THE JET'+ts:J.fuse>0||J.out?'GET OUT THROUGH THE DOOR':'OPEN THE FUEL VALVE';}
+ g.obj.label=J.ph==='guards'?'TAKE OUT VALE\'S BODYGUARDS':J.ph==='roll'?'HACK THE COCKPIT DOOR'+ts:J.ph==='duel'?(J.duel&&J.duel.st==='draw'?'SHOOT!':'STANDOFF: WAIT FOR "DRAW"'):J.ph==='vale'?'DEAL WITH VALE'+ts:J.ph==='stop'?'STOP THE JET'+ts:J.fuse>0||J.out?'GET OUT THROUGH THE DOOR':'OPEN THE FUEL VALVE';}
 function jetTick(dt,g){const J=g.jet,p=g.player,b=g.jetBody,bo=g.boss;if(!J||!b)return;
  if(J.ph==='guards'&&!g.enemies.some(e=>e.alive&&!e.boss&&!e.spared&&inJetB(b,e))){J.ph='roll';J.roll=1;J.rolled=1;J.spd=0;jetDoorSeal(g,true);sfx('boss');shake(0.5);jetLeaveTarmac(g);
   banner('THE JET IS ROLLING','Vale is at the controls behind a locked door. Hack it and stop the jet before it runs off the runway.');
   if(lexFate()==='spared')a4Later(g,1500,()=>popup(p.x,p.z-0.5,'LEX: "THAT DOOR HAS A SERVICE PANEL. HACK IT!"','#7dff9a'));}
- if(J.roll&&!J.stopped&&!J.boom){J.crash-=dt;J.rollT-=dt;if(J.rollT<=0){J.rollT=rnd(1.4,2.6);shake(0.25+0.25*(1-J.crash/A4_CRASH));rumble(0.4,0.4,200);}
+ if(J.roll&&!J.stopped&&!J.boom){if(J.ph!=='duel')J.crash-=dt;J.rollT-=dt;if(J.rollT<=0){J.rollT=rnd(1.4,2.6);shake(0.25+0.25*(1-J.crash/A4_CRASH));rumble(0.4,0.4,200);}
   const s0=Math.ceil(J.crash+dt);if(Math.ceil(J.crash)!==s0&&J.crash<=10&&J.crash>0){popup(p.x,p.z-0.6,'RUNWAY END  '+Math.ceil(J.crash),'#ff8a95');sfx('blip');}
   J.spd=Math.min(A4_VMAX,J.spd+dt*0.3);
   if(p.alive&&inJetB(b,p)&&!blk(g,p.x-dt*0.45,p.z))p.x-=dt*0.45;
@@ -176,9 +176,10 @@ function jetTick(dt,g){const J=g.jet,p=g.player,b=g.jetBody,bo=g.boss;if(!J||!b)
  if(J.stopped&&!J.out&&!J.boom&&p.alive){const d=jetSkin(g,b).doors[0];if(d&&Math.abs(p.x-d.x)<0.62&&Math.abs(p.z-d.z)<0.85){if(J.fuse>0)jetExit(g,d);else if((g.T||0)>(J.doorT||0)){J.doorT=(g.T||0)+2.5;popup(d.x,d.z-0.5,'OPEN THE FUEL VALVE FIRST','#ff8a95');sfx('blip');}}}
  /* the hack: stand at the door's panel; it pauses if you step away */
  const D=J.door;if(D&&J.ph==='roll'&&J.hacking){if(Math.hypot(p.x-D.x,p.z-D.z)<1.7&&p.alive){const h0=Math.floor(J.hack*5);J.hack=Math.min(1,J.hack+dt/A4_HACK);if(Math.floor(J.hack*5)!==h0&&J.hack<1){popup(D.x,D.z-0.4,'HACKING '+Math.floor(J.hack*100)+'%','#7dff9a');sfx('blip');}
-   if(J.hack>=1){J.ph='vale';J.hacking=0;D.o=0.001;g.solid[D.iz*g.W+D.ix]=0;sfx('door');banner('THE DOOR IS OPEN','Vale is at the controls.');if(bo&&bo.alive){bo.spd=bo.spd0||bo.spd;bo.sealed=0;bo.state='chase';bo.seeT=0;AI.know(bo,AI.belief.make(p.x,p.z,g.T||0,'call'));popup(bo.x,bo.z-0.4,'"YOU\'RE TOO LATE. WE\'RE GOING UP."','#ffd36b');}}}
+   if(J.hack>=1){J.hacking=0;D.o=0.001;g.solid[D.iz*g.W+D.ix]=0;sfx('door');if(bo&&bo.alive)duelStart(g);else J.ph='vale';}}
   else if(!J.hackWarn){J.hackWarn=1;popup(D.x,D.z-0.4,'HACK PAUSED','#ff8a95');}}
  if(D&&D.o>0&&D.o<1)D.o=Math.min(1,D.o+dt*1.5);
+ if(J.ph==='duel')duelTick(dt,g);
  if(J.ph==='vale'&&bo&&(!bo.alive||bo.spared)&&!g.fin&&!g.mercy){J.ph='stop';banner('NOW STOP THE JET','The throttles on the centre pedestal. Pull them back.');}
  jetLabel(g);
  if(J.fuse>0){const s0=Math.ceil(J.fuse);J.fuse-=dt;if(Math.random()<dt*20&&J.valve)g.parts.push({t:'c',x:J.valve.x+rnd(-0.4,0.4),y:0.05,z:J.valve.z+rnd(-0.4,0.4),vx:rnd(-0.3,0.3),vy:rnd(0.1,0.4),vz:rnd(-0.3,0.3),s:0.06,c:[0.55,0.45,0.2],life:0.9});
@@ -190,6 +191,36 @@ function jetTick(dt,g){const J=g.jet,p=g.player,b=g.jetBody,bo=g.boss;if(!J||!b)
 function jetWallAt(g,ax,az,dx,dz,max){const J=g&&g.jet,b=g&&g.jetBody;if(!J||!b||!J.door||J.door.o>0||J.boom||Math.abs(dx)<1e-6)return null;
  const X=b.x0+14,t=(X-ax)/dx;if(t<0||t>max)return null;const z=az+dz*t;return z>b.z0+1&&z<b.z1-1?t:null;}
 function jetWallHit(b){sparks(b.x,0.74+liftAt(b.x,b.z),b.z);sfx('ric',0.5);const g=G;if(!g.sealTip&&b.own==='p'){g.sealTip=1;popup(b.x,b.z-0.4,'ARMOURED COCKPIT: HACK THE DOOR','#ffd36b');}b.life=0;}
+/* THE STANDOFF (Tristan, 2026-12-06: a fight with Vale adds nothing). The hacked door slides open and Vale turns in the pilot's seat
+   with his gold Colt on you. Nobody moves while you talk (the take-off clock is held). Then a pause, then DRAW!: whoever shoots first
+   wins. Fire inside the window and your round takes him down, begging (the spare/finish choice, as before; it does not count as
+   shooting him for the accident). Too slow, or fire before DRAW, and Vale shoots you. The window is wider on easy and on touch. */
+const DUEL_LINES=[['CONRAD VALE','"Every man has a price. Name yours."'],['YOU','"You stole from the Family, Conrad."'],['CONRAD VALE','"I invested it. There\'s a difference."'],['YOU','"Not where I come from."']],DUEL_GAP=2.6;
+function duelWin(){return clamp(0.55*Dd().react,0.5,1.1)+(typeof touchMode!=='undefined'&&touchMode?0.2:0);}
+function duelStart(g){const J=g.jet,bo=g.boss;J.ph='duel';J.duel={t:0,k:0,st:'talk',held:true,drawAt:0,dt:0};bo.duel=1;bo.state='idle';bo.vx=bo.vz=0;
+ banner('THE DOOR IS OPEN','Vale has his gun on you. Nobody move.');sfx('boss');}
+function duelFace(g){const p=g.player,bo=g.boss;bo.a=bo.ga=Math.atan2(p.x-bo.x,p.z-bo.z);p.a=Math.atan2(bo.x-p.x,bo.z-p.z);}
+function duelTick(dt,g){const J=g.jet,Du=J.duel,bo=g.boss,p=g.player;if(!Du||Du.st==='done')return;
+ if(!bo||!bo.alive||!p.alive){Du.st='done';J.ph='vale';return;}
+ Du.t+=dt;duelFace(g);
+ if(Du.st==='talk'){const k=Math.floor((Du.t-0.6)/DUEL_GAP);if(Du.t>=0.6&&k>=Du.k&&Du.k<DUEL_LINES.length){const L=DUEL_LINES[Du.k++];banner(L[0],L[1]);sfx('blip');}
+  if(Du.t>=0.6+DUEL_LINES.length*DUEL_GAP){Du.st='wait';Du.drawAt=Du.t+rnd(1.2,2.6);banner('...','Wait for it.');}}
+ else if(Du.st==='wait'){if(Du.t>=Du.drawAt){Du.st='draw';Du.dt=0;banner('DRAW!','');sfx('alert');shake(0.3);rumble(0.5,0.5,120);}}
+ else if(Du.st==='draw'){Du.dt+=dt;if(Du.dt>duelWin())duelLose(g,'VALE WAS FASTER');}}
+/* the attack button during the standoff (update.js): only a fresh press counts, held fire from before does nothing */
+function duelInput(g,att){const Du=g.jet&&g.jet.duel;if(!Du||Du.st==='done'){return;}const press=att&&!Du.held;Du.held=att;if(!press)return;
+ if(Du.st==='talk'){if((g.T||0)>(Du.noT||0)){Du.noT=(g.T||0)+1.5;popup(g.player.x,g.player.z-0.5,'NOT YET','#ff8a95');}return;}
+ if(Du.st==='wait'){duelLose(g,'YOU FLINCHED');return;}
+ if(Du.st==='draw')duelWon(g);}
+function duelWon(g){const J=g.jet,Du=J.duel,bo=g.boss,p=g.player;Du.st='done';J.ph='vale';bo.duel=0;bo.sealed=0;duelFace(g);
+ const w=p.weapon&&WD[p.weapon.type],gun=w&&!w.melee?p.weapon.type:'pistol';p.atkT=p.atkDur=0.08;sfx((WD[gun]&&WD[gun].snd)||'pistol');shake(0.3);
+ popup(p.x,p.z-0.6,'FASTER  '+Math.round(Du.dt*1000)+' MS','#7dff9a');
+ const dir=[Math.sin(p.a),Math.cos(p.a)];bloodBurst(bo.x,0.7+liftAt(bo.x,bo.z),bo.z,dir,8,2);
+ /* winged, not killed: he drops and begs (spare = 1, finish = 2) */
+ bo.weapon=null;killEnemy(bo,gun,dir);}
+function duelLose(g,why){const J=g.jet,Du=J.duel,bo=g.boss,p=g.player;Du.st='done';bo.duel=0;duelFace(g);const bt=bo.weapon&&WD[bo.weapon.type]&&!WD[bo.weapon.type].melee?bo.weapon.type:'pistol';sfx(WD[bt].snd||'pistol');shake(0.5);
+ popup(bo.x,bo.z-0.5,why,'#ff8a95');if(bo.weapon)bo.atkT=bo.atkDur=0.08;
+ if(p.alive){p.armor=0;p.armorT=0;const d=[Math.sin(bo.a),Math.cos(bo.a)];for(let k=0;k<8&&p.alive;k++){p.armorT=0;hurtPlayer(d,bt,99);}}}
 function hackStart(p){const g=G,J=g.jet,D=J&&J.door;if(!D||J.ph!=='roll'||Math.hypot(p.x-D.x,p.z-D.z)>1.5)return false;J.hacking=1;J.hackWarn=0;popup(D.x,D.z-0.4,'HACKING '+Math.floor(J.hack*100)+'%','#7dff9a');sfx('blip');return true;}
 function brakesPull(p){const g=G,J=g.jet;if(!J||J.ph!=='stop'||Math.hypot(p.x-J.thr.x,p.z-J.thr.z)>1.3)return false;
  J.ph='stopped';J.stopped=1;J.roll=0;sfx('door');shake(0.6);banner('THE JET IS STOPPED',Math.ceil(J.crash)+' seconds of runway to spare. Open the fuel valve in the rear hold, then get out through the door.');
