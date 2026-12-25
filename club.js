@@ -69,7 +69,7 @@ function drawClubX(B,g){const c=g.club,R=c.room,st=g.stage,H=WALL_H,bx=(x,y,z,sx
   CHROME=[0.82,0.84,0.9],BLK=[0.06,0.05,0.07],GLASS=[0.85,0.9,0.98],PINKN=[1,0.3,0.7];
  /* palms in gold pots in the corners */
  const palm=(x,z)=>{bx(x,0.2,z,0.36,0.4,0.36,GOLD);bx(x,0.41,z,0.3,0.03,0.3,[0.2,0.12,0.06]);bx(x,0.75,z,0.06,0.7,0.06,[0.42,0.28,0.12]);
-  for(let i=0;i<7;i++){const a=i*TAU/7;B.box(A.mul(A.mul(A.mul(A.T(x+Math.sin(a)*0.22,1.12,z+Math.cos(a)*0.22),A.RY(a)),A.RX(0.55)),A.S(0.12,0.03,0.5)),i%2?[0.16,0.5,0.2]:[0.12,0.42,0.16]);}};
+  for(let i=0;i<9;i++)palmFrond(B,x,1.08,z,i*2.39996,0.55+0.05*(i%3),0.12,0.7,0.95,PALM_LEAF[i%3],6);};
  palm(R.x0+2.5,R.z0+0.45);palm(R.x1-1.45,R.z0+0.45);palm(R.x0+0.5,R.z1-0.5);
  /* the jukebox: a glowing arch on the north wall */
  {const x=R.x0+5.5,z=R.z0+0.24;bx(x,0.45,z,0.62,0.9,0.4,[0.45,0.12,0.06]);bx(x,0.92,z,0.62,0.1,0.4,[0.55,0.16,0.08]);bx(x,0.62,z+0.205,0.46,0.34,0.01,[1,0.75,0.35],true);
@@ -82,7 +82,7 @@ function drawClubX(B,g){const c=g.club,R=c.room,st=g.stage,H=WALL_H,bx=(x,y,z,sx
   bx(x,0.98,z-0.04,0.32,0.05,0.3,[0.18,0.18,0.2]);
   for(const s of [-1,1]){const sx=x+s*1.55;bx(sx,0.55,z-0.05,0.55,1.1,0.5,BLK);for(const y of [0.32,0.78]){bx(sx,y,z+0.205,0.36,0.36,0.01,[0.16,0.16,0.18]);bx(sx,y,z+0.21,0.16,0.16,0.01,[0.3,0.3,0.34]);}}}
  /* high-top tables: chrome pole, round black top, drinks */
- for(const t of c.tops||[]){for(const a of [0,Math.PI/4])bx(t.x,0.02,t.z,0.3,0.04,0.3,[0.35,0.35,0.4],false,a);bx(t.x,0.5,t.z,0.06,0.96,0.06,CHROME);for(const a of [0,Math.PI/4]){bx(t.x,0.985,t.z,0.64,0.03,0.64,GOLD,false,a);bx(t.x,1.0,t.z,0.6,0.03,0.6,[0.16,0.04,0.1],false,a);}
+ for(const t of c.tops||[]){roundAt(B,t.x,0,t.z,0.2,0.04,[0.35,0.35,0.4]);bx(t.x,0.5,t.z,0.06,0.96,0.06,CHROME);roundAt(B,t.x,0.97,t.z,0.36,0.035,GOLD,false,24);roundAt(B,t.x,0.98,t.z,0.34,0.033,[0.16,0.04,0.1],false,24);
   bx(t.x+0.1,1.06,t.z-0.08,0.05,0.1,0.05,GLASS);bx(t.x+0.1,1.04,t.z-0.08,0.04,0.05,0.04,[1,0.6,0.2],true);bx(t.x-0.12,1.07,t.z+0.06,0.06,0.12,0.06,[0.25,0.12,0.05]);bx(t.x-0.02,1.02,t.z+0.12,0.1,0.02,0.1,[0.3,0.3,0.32]);}
  /* the stage: speaker stacks on the front corners, floor cans pointing up at the poles */
  {const zf=st.z1+0.45;for(const x of [st.x0-0.45,st.x1+0.45]){bx(x,0.5,zf,0.6,1.0,0.5,BLK);bx(x,0.3,zf-0.255,0.4,0.4,0.01,[0.18,0.18,0.2]);bx(x,0.75,zf-0.255,0.24,0.24,0.01,[0.22,0.22,0.24]);}

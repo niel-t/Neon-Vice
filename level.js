@@ -91,9 +91,8 @@ function buildFurniture(B,g,x,z,f){if(act3Furn(B,g,x,z,f)||act4Furn(B,g,x,z,f)||
   for(const [ox,oz,sx,sz] of [[0,-0.47,1,0.08],[0,0.47,1,0.08],[-0.47,0,0.08,1],[0.47,0,0.08,1]]){if(same(Math.sign(ox),Math.sign(oz)))continue;furnBox(B,TRS(cx+ox,0.84,cz+oz,0,sx,0.08,sz),hex(0x5a3218));}
   if(!same(-1,0)&&!same(0,-1))furnBox(B,TRS(cx-0.35,0.36,cz-0.35,0,0.16,0.72,0.16),hex(0x3a2212));if(!same(1,0)&&!same(0,1))furnBox(B,TRS(cx+0.35,0.36,cz+0.35,0,0.16,0.72,0.16),hex(0x3a2212));
   if(!same(-1,0)&&!same(0,1))furnBox(B,TRS(cx-0.35,0.36,cz+0.35,0,0.16,0.72,0.16),hex(0x3a2212));if(!same(1,0)&&!same(0,-1))furnBox(B,TRS(cx+0.35,0.36,cz-0.35,0,0.16,0.72,0.16),hex(0x3a2212));
-  if((x+z)%2===0){furnBox(B,TRS(cx-0.1,0.86,cz+0.1,0,0.06,0.06,0.06),[1,1,1]);furnBox(B,TRS(cx+0.2,0.86,cz-0.15,0,0.06,0.06,0.06),hex(0xd02020));}}
- else if(f===5){furnBox(B,TRS(cx,0.2,cz,0,0.36,0.4,0.36),hex(0xb85a32));furnBox(B,TRS(cx,0.41,cz,0,0.32,0.03,0.32),hex(0x3a2a1a));
-  for(let i=0;i<6;i++){const a=i*TAU/6+x;B.box(A.mul(A.mul(A.T(cx+Math.sin(a)*0.18,0.75,cz+Math.cos(a)*0.18),A.RY(a)),A.mul(A.RX(0.6),A.S(0.12,0.62,0.04))),i%2?hex(0x2f8a3a):hex(0x1f6a2a));}}
+  if((x+z)%2===0){ballAt(B,cx-0.1,0.845,cz+0.1,0.034,[1,1,1]);ballAt(B,cx+0.2,0.845,cz-0.15,0.034,hex(0xd02020));if(x%2)ballAt(B,cx-0.28,0.845,cz-0.22,0.034,hex(0xe8b020));else ballAt(B,cx+0.05,0.845,cz+0.3,0.034,hex(0x2050c0));}}
+ else if(f===5)drawPottedPlant(B,cx,cz,x+z*3);
  else if(f===6){const a=wallDir();furnBox(B,TRS(cx,0.25,cz,a,0.96,0.5,0.96),[1,1,1],TUV[18]);if(!same(Math.round(-Math.sin(a)),Math.round(-Math.cos(a)))){const bx=-Math.sin(a)*0.45,bz=-Math.cos(a)*0.45;furnBox(B,TRS(cx+bx,0.5,cz+bz,a,0.98,1.0,0.08),hex(0x4a2c18));furnBox(B,TRS(cx-Math.sin(a)*0.28,0.54,cz-Math.cos(a)*0.28,a,0.7,0.1,0.24),hex(0xf8f6fa));}}
  else if(f>=8)buildFurn2(B,g,x,z,f,wallDir());
  else if(f===7){if(g.def===HUBS.lobby)return;furnBox(B,TRS(cx,0.46,cz,0,1.0,0.92,0.92),hex(0x9a98a6));furnBox(B,TRS(cx,0.95,cz,0,1.02,0.06,0.96),hex(0xdcdae2));if((x+z)%3===0)furnBox(B,TRS(cx,1.05,cz,0,0.3,0.14,0.22),hex(0x3a3a44));}}
@@ -253,11 +252,44 @@ function dressStreet0(g){if(act1Of(g)){act1Dress(g);marinaDress(g);return;}const
  const kerbClear=(x,z)=>{for(let X=x-1;X<=x+2;X++){if(!street(X,z)||g.furn[z*W+X]||occ(X,z)||oldDeco(X,z))return false;}return true;};
  for(let z=H-1;z>=0;z--)for(let x=W-4;x>W/2;x--){if(isSolid(x,z+1)&&isSolid(x+1,z+1)&&kerbClear(x,z)&&Math.hypot(x+1-g.car.x,z+0.5-g.car.z)>4.5){g.furn[z*W+x]=21;g.furn[z*W+x+1]=22;
   const under=d=>d.z===z&&d.t!=='dash'&&d.x>=x-1&&d.x<=x+2;for(const d of g.deco)if(under(d)&&d.t==='lamp')g.lights=g.lights.filter(l=>!(Math.abs(l.x-d.x-0.5)<0.01&&Math.abs(l.z-d.z-0.45)<0.01));g.deco=g.deco.filter(d=>!under(d));return;}}}
-function drawPalm(B,cx,cz,tall,seedk){const h=tall?2.5:1.5,lean=(hsh(cx|0,cz|0,seedk)-0.5)*0.5;const tr=hex(0x6b4a2a),tr2=hex(0x806040);
- if(!tall){B.box(TRS(cx,0.22,cz,0,0.42,0.44,0.42),hex(0xb85a32));B.box(TRS(cx,0.45,cz,0,0.36,0.03,0.36),hex(0x3a2a1a));}
- const y0=tall?0:0.45,n=6;let px=cx,pz=cz;for(let i=0;i<n;i++){const y=y0+(i+0.5)*(h-y0)/n;px=cx+lean*(i/n)*(i/n);B.box(TRS(px,y,pz,i*0.4,0.17-i*0.012,(h-y0)/n+0.02,0.17-i*0.012),i%2?tr:tr2);}
- const ty=h;for(let i=0;i<8;i++){const a=i*TAU/8+seedk;B.box(A.mul(A.mul(A.mul(A.T(px+Math.sin(a)*0.42,ty-0.08,pz+Math.cos(a)*0.42),A.RY(a)),A.RX(0.45)),A.S(0.2,0.035,0.95)),i%2?hex(0x2f8a3a):hex(0x1f6a2a));}
- if(tall)for(let i=0;i<3;i++)B.box(TRS(px+Math.sin(i*2)*0.09,ty-0.12,pz+Math.cos(i*2)*0.09,0,0.09,0.09,0.09),hex(0x5a3a1a));}
+/* Palms. Trunk: a curved six-sided taper with ring scars. Fronds: two rows of leaflets hanging from a drooping rib, light on top and
+   darker underneath, with a saw-tooth edge. Most palms live in static batches; vertex counts are kept near the old box palm's with
+   rounded corners. PS1 RETRO keeps simple planks. */
+const PALM_LEAF=[[0.30,0.62,0.26],[0.20,0.50,0.24],[0.38,0.68,0.24]],PALM_DEAD=[0.62,0.48,0.24];
+function palmFrond(B,x,y,z,a,len,wd,up,droop,col,n){const c=Math.cos(a),s=Math.sin(a),rib=t=>[x+s*len*t*(1-0.12*t*droop),y+up*t*len-droop*len*t*t,z+c*len*t*(1-0.12*t*droop)];
+ const wide=t=>wd*1.05*Math.pow(Math.max(0,Math.sin(Math.PI*Math.min(1,0.12+t*0.86))),0.7);B.ensure(n*12);
+ const tri=(p,q,r,k0,k1)=>{const u=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],v=[r[0]-p[0],r[1]-p[1],r[2]-p[2]];let nx=u[1]*v[2]-u[2]*v[1],ny=u[2]*v[0]-u[0]*v[2],nz=u[0]*v[1]-u[1]*v[0];const l=(Math.hypot(nx,ny,nz)||1)*(ny<0?-1:1);nx/=l;ny/=l;nz/=l;
+  const C0=col.map(w=>w*k0),C1=col.map(w=>w*k1),U=(WUV[0]+WUV[2])/2,V=(WUV[1]+WUV[3])/2;B.vtx(p[0],p[1],p[2],nx,ny,nz,U,V,C0);B.vtx(q[0],q[1],q[2],nx,ny,nz,U,V,C0);B.vtx(r[0],r[1],r[2],nx,ny,nz,U,V,C1);};
+ for(let i=0;i<n;i++){const t0=i/n,t1=(i+1)/n,p=rib(t0),q=rib(t1),w=wide((t0+t1)/2),tip=Math.min(1.14,t1+1.1/n),m=rib(tip);
+  for(const sd of [1,-1]){const e=[m[0]+c*w*sd,m[1]-w*0.5,m[2]-s*w*sd];tri(p,q,e,0.72,1.12);if(i<n-1){const m2=rib(t1+0.05),e2=[m2[0]+c*w*0.62*sd,m2[1]-w*0.27,m2[2]-s*w*0.62*sd];tri(q,e2,p,0.62,0.85);}}}}
+function drawPalm(B,cx,cz,tall,seedk){const h=tall?2.5:1.5,lean=(hsh(cx|0,cz|0,seedk)-0.5)*0.5,sink=typeof MALL_SINK!=='undefined'&&B===MALL_SINK,y0=tall?0:0.42,tr=hex(0x7a5836),tr2=hex(0x9a7650),fine=ENH();if(sink)return;
+ if(!tall){const T=(y,ra,rb,hh,c)=>palmTube(B,[[cx,y,cz,ra],[cx,y+hh,cz,rb]],10,c,c);
+  T(0,0.17,0.235,0.4,hex(0xc4673c));T(0.38,0.26,0.26,0.07,hex(0xd47a4c));palmDisc(B,cx,0.44,cz,0.235,10,hex(0x3a2a1a));}
+ /* the trunk: each ring flares a little and the next one starts narrower, which reads as bark scars from above */
+ const n=tall?8:5,R=tall?0.115:0.06,mid=t=>[cx+lean*t*t,y0+(h-y0)*t,cz];
+ for(let i=0;i<n;i++){const a=mid(i/n),b=mid((i+1)/n),k=1-0.4*i/n,b0=i===0&&tall?1.35:0.88;palmTube(B,[[a[0],a[1],a[2],R*k*b0],[b[0],b[1],b[2],R*k*1.04]],7,i%2?tr:tr2,tr2);}
+ const [px,ty,pz]=mid(1),N=fine?(tall?13:9):7,L=tall?1.35:0.92,seg=fine?(tall?10:7):3;
+ for(let i=0;i<N;i++){const r=hsh(i,(seedk*7)|0,31),low=i%3===0,a=i*2.39996+seedk;palmFrond(B,px,ty-0.02+(low?-0.05:0.04),pz,a,L*(0.82+r*0.3),tall?0.27:0.19,low?0.1:0.5+r*0.3,low?0.62:0.72+r*0.12,PALM_LEAF[i%3],seg);}
+ if(tall){for(let i=0;i<2;i++)palmFrond(B,px,ty-0.1,pz,i*2.9+seedk+1,0.62,0.13,-0.5,0.5,PALM_DEAD,3);
+  for(let i=0;i<4;i++)B.box(TRS(px+Math.sin(i*1.6)*0.1,ty-0.13,pz+Math.cos(i*1.6)*0.1,0,0.1,0.11,0.1),i%2?hex(0x5a3a1a):hex(0x7a5a24));}}
+/* a round tube through [x,y,z,radius] stops, smooth shaded */
+function palmTube(B,st,n,c0,c1){if(typeof MALL_SINK!=='undefined'&&B===MALL_SINK)return;B.ensure((st.length-1)*n*6);const U=(WUV[0]+WUV[2])/2,V=(WUV[1]+WUV[3])/2;
+ for(let j=0;j<st.length-1;j++){const a=st[j],b=st[j+1],sl=(a[3]-b[3])/Math.max(1e-4,b[1]-a[1]),q=Math.hypot(1,sl);
+  const put=(p,i,c)=>{const an=i*TAU/n,s=Math.sin(an),k=Math.cos(an);B.vtx(p[0]+s*p[3],p[1],p[2]+k*p[3],s/q,sl/q,k/q,U,V,c);};
+  for(let i=0;i<n;i++){put(a,i,c0);put(a,i+1,c0);put(b,i+1,c1);put(a,i,c0);put(b,i+1,c1);put(b,i,c1);}}}
+/* a turned upright: radius r from y0 up h, with its lid (and foot when lying down: m may tip it over). Glowing ones carry no normal */
+function roundBar(B,m,r,h,c,em,n,both){if(typeof MALL_SINK!=='undefined'&&B===MALL_SINK)return;n=n||14;B.ensure(n*12);const U=(WUV[0]+WUV[2])/2,V=(WUV[1]+WUV[3])/2;
+ const v=(x,y,z,nx,ny,nz)=>{if(em)nx=ny=nz=0;B.vtx(m[0]*x+m[1]*y+m[2]*z+m[3],m[4]*x+m[5]*y+m[6]*z+m[7],m[8]*x+m[9]*y+m[10]*z+m[11],m[0]*nx+m[1]*ny+m[2]*nz,m[4]*nx+m[5]*ny+m[6]*nz,m[8]*nx+m[9]*ny+m[10]*nz,U,V,c);};
+ for(let i=0;i<n;i++){const a=i*TAU/n,b=(i+1)*TAU/n,s=Math.sin(a),k=Math.cos(a),s2=Math.sin(b),k2=Math.cos(b);
+  v(s*r,0,k*r,s,0,k);v(s2*r,0,k2*r,s2,0,k2);v(s2*r,h,k2*r,s2,0,k2);v(s*r,0,k*r,s,0,k);v(s2*r,h,k2*r,s2,0,k2);v(s*r,h,k*r,s,0,k);
+  v(0,h,0,0,1,0);v(s*r,h,k*r,0,1,0);v(s2*r,h,k2*r,0,1,0);if(both){v(0,0,0,0,-1,0);v(s2*r,0,k2*r,0,-1,0);v(s*r,0,k*r,0,-1,0);}}}
+function roundAt(B,x,y,z,r,h,c,em,n){roundBar(B,A.T(x,y,z),r,h,c,em,n);}
+/* a ball, for the pool tables */
+function ballAt(B,x,y,z,r,c){const st=[];for(let i=0;i<=5;i++){const t=(i/5-0.5)*Math.PI;st.push([x,y+Math.sin(t)*r,z,Math.max(1e-4,Math.cos(t)*r)]);}palmTube(B,st,9,c,c);}
+function palmDisc(B,x,y,z,r,n,c){B.ensure(n*3);const U=(WUV[0]+WUV[2])/2,V=(WUV[1]+WUV[3])/2;for(let i=0;i<n;i++){const a=i*TAU/n,b=(i+1)*TAU/n;B.vtx(x,y,z,0,1,0,U,V,c);B.vtx(x+Math.sin(a)*r,y,z+Math.cos(a)*r,0,1,0,U,V,c);B.vtx(x+Math.sin(b)*r,y,z+Math.cos(b)*r,0,1,0,U,V,c);}}
+/* the small potted plant: a tapered terracotta pot with a rim and a burst of broad leaves */
+function drawPottedPlant(B,cx,cz,seedk){palmTube(B,[[cx,0,cz,0.14],[cx,0.34,cz,0.19]],10,hex(0xc4673c),hex(0xc4673c));palmTube(B,[[cx,0.33,cz,0.215],[cx,0.41,cz,0.215]],10,hex(0xd47a4c),hex(0xd47a4c));palmDisc(B,cx,0.4,cz,0.2,10,hex(0x3a2a1a));
+ for(let i=0;i<9;i++){const r=hsh(i,seedk|0,33);palmFrond(B,cx,0.4,cz,i*2.39996+seedk,0.42+r*0.2,0.11,1.5+r*0.7,1.15,PALM_LEAF[i%3],4);}}
 function drawDeco(B,g,d){const cx=d.x+0.5,cz=d.z+0.5;
  if(d.t==='dash'){if(!(g.def&&g.def.hub==='drive'))B.box(TRS(cx,0.004,cz,0,0.55,0.006,0.1),hex(0xe8c040));}
   else if(d.t==='cline'){for(const o of [-0.06,0.06])B.box(TRS(cx,0.004,d.z+o,0,1.0,0.006,0.05),hex(0xe8c040));}
@@ -265,9 +297,12 @@ function drawDeco(B,g,d){const cx=d.x+0.5,cz=d.z+0.5;
  else if(d.t==='cigar'){B.box(TRS(d.x+0.1,1.12,d.z,0,0.22,0.05,0.05),[0.55,0.32,0.15]);B.box(TRS(d.x+0.22,1.12,d.z,0,0.04,0.06,0.06),[1,0.45,0.1]);}
   else if(d.t==='lane'){B.box(TRS(cx,0.004,d.z,0,0.55,0.006,0.07),[0.92,0.92,0.9]);}
   else if(typeof d.t==='string'&&d.t.startsWith('cr_'))cruiseDeco(B,g,d);
- else if(d.t==='lamp'){const z=d.z+0.12;B.box(TRS(cx,1.05,z,0,0.07,2.1,0.07),hex(0x3a3a44));B.box(TRS(cx,2.1,z+0.22,0,0.07,0.07,0.5),hex(0x3a3a44));B.box(TRS(cx,2.05,z+0.42,0,0.22,0.08,0.3),[1,0.85,0.55],true);}
+ else if(d.t==='lamp'){const z=d.z+0.12,IR=hex(0x3c4a4c),IR2=hex(0x53666a);palmTube(B,[[cx,0,z,0.1],[cx,0.16,z,0.085]],8,IR,IR2);palmTube(B,[[cx,0.16,z,0.05],[cx,2.0,z,0.032]],8,IR,IR);palmTube(B,[[cx,1.9,z,0.055],[cx,1.97,z,0.055]],8,IR2,IR2);
+   B.box(A.mul(A.mul(A.T(cx,2.08,z+0.13),A.RX(-0.5)),A.S(0.05,0.05,0.34)),IR);B.box(TRS(cx,2.15,z+0.36,0,0.05,0.05,0.24),IR);B.box(TRS(cx,2.13,z+0.46,0,0.26,0.07,0.36),IR2);B.box(TRS(cx,2.085,z+0.46,0,0.2,0.03,0.29),[1,0.85,0.55],true);}
  else if(d.t==='awning'||d.t==='carpet'||d.t==='dumpster'||d.t==='bulb'||d.t==='escape'||d.t==='puddle'||d.t==='rail'||d.t==='arch')drawArriveDeco(B,g,d);
- else if(d.t==='hydrant'){const z=d.z+0.2;B.box(TRS(cx,0.22,z,0,0.18,0.44,0.18),hex(0xc0202a));B.box(TRS(cx,0.46,z,0,0.13,0.08,0.13),hex(0xd03030));B.box(TRS(cx,0.28,z,0,0.3,0.07,0.07),hex(0xa01a22));}
+ else if(d.t==='hydrant'){const z=d.z+0.2,RD=hex(0xd0262e),R2=hex(0xe84a44),BR=hex(0xe8c468),t=(y0,r0,y1,r1,c)=>palmTube(B,[[cx,y0,z,r0],[cx,y1,z,r1]],10,c,c);
+  t(0,0.13,0.05,0.13,R2);t(0.05,0.085,0.36,0.08,RD);t(0.34,0.115,0.39,0.115,R2);t(0.39,0.1,0.47,0.035,RD);t(0.47,0.03,0.51,0.03,BR);
+  B.box(TRS(cx,0.27,z,0,0.27,0.075,0.075),RD);for(const s of [-1,1])B.box(TRS(cx+s*0.14,0.27,z,0,0.03,0.095,0.095),BR);B.box(TRS(cx,0.25,z+0.09,0,0.1,0.1,0.05),BR);}
  else if(d.t==='bags'){for(let i=0;i<3;i++){const u=hsh(d.x,d.z,10+i);B.box(TRS(d.x+0.25+u*0.5,0.17,d.z+0.55+hsh(d.x,d.z,20+i)*0.3,u*3,0.38,0.34,0.34),i===1?hex(0x2a3a2a):hex(0x15151a));}}
  else if(d.t.startsWith('k_'))drawKerbDeco(B,g,d);}
 function clutter(B,g,x,z){if(g.def.hub||g.front&&z>=g.front.zT-1)return;if(act3Clutter(B,g,x,z)||act4Clutter(B,g,x,z))return;const ch=g.rows[z][x];if(!(ch in FLOORCH)&&ch!=='r')return;if(hsh(x,z,1)>0.14)return;const st=g.floorT[z*g.W+x]===7,out=isOut(g,x,z);

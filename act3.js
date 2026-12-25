@@ -33,10 +33,10 @@ const A3C={steel:[0.62,0.64,0.68],dk:[0.12,0.12,0.14],wood:[0.62,0.46,0.26],dwoo
 function a3Kit(B,x,z,a,y){const m=A.mul(A.T(x,y||0,z),A.RY(a||0));const K={
  b(px,py,pz,sx,sy,sz,c,em,ry,uv){B.box(A.mul(m,A.mul(A.mul(A.T(px,py,pz),A.RY(ry||0)),A.S(sx,sy,sz))),c,!!em,uv);},
  t(px,py,pz,ry,rx,rz,sx,sy,sz,c,em){B.box(A.mul(m,A.mul(A.mul(A.mul(A.T(px,py,pz),A.RY(ry||0)),A.mul(A.RX(rx||0),A.RZ(rz||0))),A.S(sx,sy,sz))),c,!!em);},
- /* an upright eight-sided post of radius r (four boxes 45 degrees apart) */
- cyl(px,py,pz,r,h,c,em){for(let i=0;i<4;i++)K.b(px,py+h/2,pz,0.83*r,h,2*r,c,em,i*Math.PI/4);},
+ /* an upright round post of radius r */
+ cyl(px,py,pz,r,h,c,em){roundBar(B,A.mul(m,A.T(px,py,pz)),r,h,c,em,r>0.12?16:10);},
  /* the same lying along local x (a drum on its side, a spool, a pipe) */
- cylX(px,py,pz,r,l,c){for(let i=0;i<4;i++)K.t(px,py,pz,0,i*Math.PI/4,0,l,0.83*r,2*r,c);}};return K;}
+ cylX(px,py,pz,r,l,c){roundBar(B,A.mul(m,A.mul(A.T(px-l/2,py,pz),A.RZ(-Math.PI/2))),r,l,c,false,14,true);}};return K;}
 
 /* the stage def this map belongs to (stairs and arrivals stay clear) */
 function a3StageDef(g){if(typeof MISSIONS==='undefined')return null;for(const m of Object.values(MISSIONS))if(m.stageDefs)for(const s of Object.values(m.stageDefs))if(s.def&&s.def.name===g.def.name)return s;return null;}

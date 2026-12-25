@@ -56,7 +56,7 @@ const PHOTO=[
  {name:'wood_floor',rep:1.2,mode:1,tiles:[4,13,68,69,87,95,96,97,98,160,161,162,163]},
  {name:'white_stucco',rep:1.4,mode:2,tiles:[0,33,172,174,182]},
 ];
-const PHOTO_SZ=512;
+const PHOTO_SZ=512,WOOD_LAYER=PHOTO.findIndex(p=>p.name==='wood_floor');
 const PASTEL_LIN=typeof PASTEL_GLSL_LIN!=='undefined'?PASTEL_GLSL_LIN:'vec3 pastelL(vec3 c){return c;}';
 
 /* A single not-a-number pixel is smeared over the whole screen by the bloom blur and shows as a black frame, and real
@@ -85,6 +85,28 @@ if(phRough>=0.0)roughnessFactor=mix(0.3,1.0,phRough);
 #endif
 roughnessFactor=clamp(roughnessFactor*uRough,0.04,1.0);`;
 
+/* What shiny things mirror: a painted sky worked out per pixel instead of an environment map (no texture, no extra pass, so it
+   is cheap on phones). skyC(direction) = sunset gradient, sun glow, a dark skyline and the road; the night looks get a dark
+   sky with a neon horizon. NV_SHINE adds it to a surface after lighting: the atlas cell says what the surface is. */
+const cellOf=t=>typeof TCELL==='function'?TCELL(t):[t&7,t>>3];
+const isCell=t=>{const [x,y]=cellOf(t);return`(nvc.x==${x}.0&&nvc.y==${y}.0)`;};
+const SKYC=`uniform vec3 uSunD;uniform vec3 uSkyK;
+vec3 skyC(vec3 d){float up=clamp(d.y,0.0,1.0),a=atan(d.x,d.z)*7.0,b=floor(a);
+ float hh=0.05+0.17*fract(sin(b*12.9898)*43758.5453),city=smoothstep(0.02,0.0,d.y-hh)*step(0.0,d.y),low=smoothstep(0.0,-0.12,d.y);
+ vec3 day=mix(vec3(1.25,0.62,0.36),vec3(0.42,0.36,0.78),smoothstep(0.0,0.6,up));day=mix(day,vec3(0.24,0.11,0.24),city*0.75);
+ vec3 ngt=mix(vec3(0.42,0.08,0.34),vec3(0.02,0.02,0.07),smoothstep(0.0,0.35,up));ngt=mix(ngt,vec3(0.05,0.16,0.24),city*step(0.5,fract(a*3.0)));
+ vec3 c=mix(ngt,day,uSkyK.x);c=mix(c,mix(vec3(0.05,0.03,0.08),vec3(0.20,0.13,0.14),uSkyK.x),low);
+ return c+uSkyK.y*vec3(1.0,0.72,0.42)*pow(max(dot(d,uSunD),0.0),90.0)*5.0;}
+`;
+/* white things keep some shape: brightness above 0.5 is squeezed toward 0.74, so a lit white suit or counter does not burn out (strong colours are left alone) */
+const SOFTWHITE=`{float mw=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b));if(mw>0.5)diffuseColor.rgb*=mix(1.0,(0.5+0.24*(1.0-exp(-(mw-0.5)/0.24)))/mw,smoothstep(0.1,0.5,min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b))/mw));}`;
+/* characters: how skin-like the painted colour is, and a fine weave on everything else that fades out with distance */
+const NV_CLOTH=`
+float nvSkin;{vec3 q=diffuseColor.rgb;float mx=max(q.r,1e-3);nvSkin=smoothstep(0.12,0.3,(q.r-q.b)/mx)*smoothstep(0.0,0.08,(q.r-q.g)/mx)*smoothstep(0.0,0.06,(q.g-q.b)/mx)*(1.0-smoothstep(0.75,0.95,(q.r-q.b)/mx));
+ vec2 wv=vMapUv*vec2(700.0,900.0),fw=fwidth(wv);float fd=1.0-smoothstep(0.6,2.2,max(fw.x,fw.y));diffuseColor.rgb*=1.0+(1.0-nvSkin)*fd*0.10*(sin(wv.x)*sin(wv.y));}`;
+const SHINE=`{vec3 nvV=normalize(vViewPosition),nvWN=inverseTransformDirection(normal,viewMatrix),nvR=inverseTransformDirection(reflect(-nvV,normal),viewMatrix);
+ float nvF=pow(1.0-clamp(dot(nvV,normal),0.0,1.0),4.0);`;
+
 export function create(N,oldGL){
  const oldCanvas=oldGL.canvas;
  const canvas=document.createElement('canvas');canvas.id='glnext';canvas.style.display='none';oldCanvas.after(canvas);
@@ -99,7 +121,7 @@ export function create(N,oldGL){
  /* ---- lights ---- */
  const hemi=new THREE.HemisphereLight(0xffffff,0x221830,1);scene.add(hemi);
  const sun=new THREE.DirectionalLight(0xffffff,1);sun.castShadow=true;sun.shadow.mapSize.set(LOOK.shadowSize,LOOK.shadowSize);
- Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:70});sun.shadow.bias=-0.0008;sun.shadow.normalBias=0.035;sun.shadow.radius=3;scene.add(sun,sun.target);
+ Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:70});sun.shadow.bias=-0.0010;sun.shadow.normalBias=0.045;sun.shadow.radius=3;scene.add(sun,sun.target);
  const points=[];for(let i=0;i<LOOK.maxLights;i++){const l=new THREE.PointLight(0xffffff,0,1,1.1);scene.add(l);points.push(l);}
 
  /* ---- ground under and around the level, so the world does not end in a void ---- */
@@ -117,7 +139,7 @@ export function create(N,oldGL){
   return e.t;}
 
  /* ---- materials ---- */
- const uGlow={value:LOOK.glow},uRough={value:1},uPastel={value:0};
+ const uGlow={value:LOOK.glow},uRough={value:1},uPastel={value:0},uSunD={value:new THREE.Vector3(0,1,0)},uSkyK={value:new THREE.Vector3()};
  /* ---- photo materials: two texture arrays + a 16x16 lookup by atlas cell (R layer+1, G mode, B repeat*32) and each cell's average colour ---- */
  const uPh={on:{value:0},col:{value:null},nrm:{value:null},map:{value:null},avg:{value:null}};
  {const m=new Uint8Array(16*16*4);for(let i=0;i<PHOTO.length;i++)for(const t of PHOTO[i].tiles){const [cx,cy]=typeof TCELL==='function'?TCELL(t):[t%16,t>>4];const k=(cy*16+cx)*4;m[k]=i+1;m[k+1]=PHOTO[i].mode;m[k+2]=Math.round(PHOTO[i].rep*32);m[k+3]=Math.round((PHOTO[i].gain||1)*100);}
@@ -137,6 +159,8 @@ export function create(N,oldGL){
  const PH_MAIN=`float phOn=0.0;float phRough=-1.0;vec3 phN=vec3(0.0,1.0,0.0);
   if(uPhOn>0.5&&vEm<0.5){vec2 cell=floor(vMapUv*16.0);vec4 mp=texture2D(uPhMap,(cell+0.5)/16.0);
    if(mp.r>0.0){float layer=floor(mp.r*255.0+0.5)-1.0,mode=floor(mp.g*255.0+0.5),rep=mp.b*255.0/32.0;
+    /* plain boxes painted brown are timber: give them the wood grain instead of plaster */
+    if(cell.x+cell.y<0.5){vec3 q=vColor.rgb;float sr=(q.r-q.b)/max(q.r,1e-3);if(q.r>q.g*1.25&&q.g>q.b*1.1&&sr>0.45&&q.r<0.42)layer=${WOOD_LAYER}.0;}
     vec3 Nw=normalize(vPN),an=abs(Nw),T,Bv;vec2 puv;
     if(an.y>=an.x&&an.y>=an.z){puv=vec2(vPW.x,-vPW.z);T=vec3(1.0,0.0,0.0);Bv=vec3(0.0,0.0,-1.0);Nw=vec3(0.0,sign(Nw.y),0.0);}
     else if(an.x>an.z){float sx=sign(Nw.x);puv=vec2(-vPW.z*sx,vPW.y);T=vec3(0.0,0.0,-sx);Bv=vec3(0.0,1.0,0.0);Nw=vec3(sx,0.0,0.0);}
@@ -145,10 +169,12 @@ export function create(N,oldGL){
     if(mode<1.5){diffuseColor.rgb=texture2D(uPhAvg,(cell+0.5)/16.0).rgb*vColor.rgb*pc*(mp.a*2.55);}
     else{float g=dot(pc,vec3(0.299,0.587,0.114));diffuseColor.rgb*=mix(1.0,g,0.55);}
     vec2 nxy=(pn.xy*2.0-1.0)*(mode<1.5?1.0:0.6);vec3 nt=vec3(nxy,sqrt(max(1.0-dot(nxy,nxy),0.0)));
-    phN=normalize(T*nt.x+Bv*nt.y+Nw*nt.z);phRough=pn.b;phOn=1.0;}}`;
+    phN=normalize(T*nt.x+Bv*nt.y+Nw*nt.z);phRough=pn.b;phOn=1.0;}
+   /* contact shading: upright faces darken where they meet the floor, so furniture and walls sit on it */
+   if(abs(vPN.y)<0.6&&vPW.y>-0.02)diffuseColor.rgb*=mix(0.58,1.0,smoothstep(-0.05,0.38,vPW.y));}`;
  function batchMat(opts){const photo=!!opts.photo;delete opts.photo;const m=new THREE.MeshStandardMaterial(Object.assign({vertexColors:true,alphaTest:0.5,side:THREE.DoubleSide,roughness:0.82,metalness:0},opts));
   const glass=!!opts.transparent;
-  m.onBeforeCompile=s=>{s.uniforms.uGlow=uGlow;s.uniforms.uRough=uRough;s.uniforms.uPastel=uPastel;
+  m.onBeforeCompile=s=>{s.uniforms.uGlow=uGlow;s.uniforms.uRough=uRough;s.uniforms.uPastel=uPastel;s.uniforms.uSunD=uSunD;s.uniforms.uSkyK=uSkyK;
    if(photo){Object.assign(s.uniforms,{uPhOn:uPh.on,uPhCol:uPh.col,uPhNrm:uPh.nrm,uPhMap:uPh.map,uPhAvg:uPh.avg});
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vPW;varying vec3 vPN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPW=transformed;vPN=normal;');
     s.fragmentShader='#define NV_PHOTO 1\n'+s.fragmentShader.replace('#include <common>','#include <common>\n'+PH_FRAG).replace('#include <color_fragment>','#include <color_fragment>\n'+PH_MAIN)
@@ -156,11 +182,17 @@ export function create(N,oldGL){
    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying float vEm;')
     .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvEm=dot(objectNormal,objectNormal)<0.01?1.0:0.0;if(vEm>0.5)objectNormal=vec3(0.0,1.0,0.0);')
     .replace('#include <color_vertex>','#include <color_vertex>\nvColor.rgb=pow(max(vColor.rgb,vec3(0.0)),vec3(2.2));');
-   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vEm;uniform float uGlow;uniform float uRough;uniform float uPastel;\n'+PASTEL_LIN)
-    .replace('#include <color_fragment>','#include <color_fragment>\nif(uPastel>0.5&&vEm<0.5)diffuseColor.rgb=pastelL(diffuseColor.rgb);')
+   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vEm;uniform float uGlow;uniform float uRough;uniform float uPastel;\n'+PASTEL_LIN+SKYC)
+    .replace('#include <color_fragment>','#include <color_fragment>\nif(uPastel>0.5&&vEm<0.5){diffuseColor.rgb=pastelL(diffuseColor.rgb);'+SOFTWHITE+'}')
     .replace('#include <roughnessmap_fragment>',ROUGH)
     .replace('#include <alphatest_fragment>','#include <alphatest_fragment>\n'+(glass?`diffuseColor.a=(vMapUv.x>${GL_[0][0]}&&vMapUv.x<${GL_[0][1]}&&vMapUv.y>${GL_[1][0]}&&vMapUv.y<${GL_[1][1]})?0.3:1.0;`:''))
     .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nif(vEm>0.5){totalEmissiveRadiance=diffuseColor.rgb*uGlow;diffuseColor.rgb=vec3(0.0);roughnessFactor=1.0;}')
+    .replace('#include <opaque_fragment>','if(vEm<0.5)'+SHINE+`vec2 nvc=floor(vMapUv*16.0);
+     if(${isCell(56)})outgoingLight+=skyC(nvR)*(0.045+0.42*nvF);
+     else if(${isCell(58)})outgoingLight=outgoingLight*0.35+skyC(nvR)*(diffuseColor.rgb*0.75+0.2*nvF);
+     else if(${isCell(57)})outgoingLight+=skyC(nvR)*(0.16+0.7*nvF);
+     ${glass?`else if(${isCell(20)}){float k=0.12+0.42*nvF;outgoingLight=mix(outgoingLight*0.45,skyC(nvR),k);diffuseColor.a=0.2+k*0.8;}`:''}}
+     #include <opaque_fragment>`)
     .replace('#include <dithering_fragment>',OUTGUARD);};
   m.customProgramCacheKey=()=>'nvbatch'+(glass?'g':'')+(photo?'p':'');return m;}
  function instPatch(s,lit){s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+GEOM+(lit?'\nvarying vec4 vIC;':''));
@@ -168,23 +200,35 @@ export function create(N,oldGL){
    .replace('#include <begin_vertex>','vec3 transformed=gW;').replace('#include <uv_vertex>','#include <uv_vertex>\nvMapUv=mix(iU.xy,iU.zw,uv);');
   else s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','geomNV();vec3 transformed=gW;');}
  function instMat(){const m=new THREE.MeshStandardMaterial({alphaTest:0.5,roughness:0.6,metalness:0,side:THREE.DoubleSide});
-  m.onBeforeCompile=s=>{s.uniforms.uGlow=uGlow;s.uniforms.uPastel=uPastel;instPatch(s,true);
-   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vIC;uniform float uGlow;uniform float uPastel;\n'+PASTEL_LIN)
-    .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=vIC.rgb;if(uPastel>0.5&&vIC.w<0.5)diffuseColor.rgb=pastelL(diffuseColor.rgb);')
+  m.onBeforeCompile=s=>{s.uniforms.uGlow=uGlow;s.uniforms.uPastel=uPastel;s.uniforms.uSunD=uSunD;s.uniforms.uSkyK=uSkyK;instPatch(s,true);
+   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vIC;uniform float uGlow;uniform float uPastel;\n'+PASTEL_LIN+SKYC)
+    .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=vIC.rgb;if(uPastel>0.5&&vIC.w<0.5){diffuseColor.rgb=pastelL(diffuseColor.rgb);'+SOFTWHITE+'}')
     .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nif(vIC.w>0.5){totalEmissiveRadiance=diffuseColor.rgb*uGlow;diffuseColor.rgb=vec3(0.0);}')
+    .replace('#include <opaque_fragment>','if(vIC.w<0.5)'+SHINE+`vec2 nvc=floor(vMapUv*16.0);
+     if(${isCell(58)})outgoingLight=outgoingLight*0.35+skyC(nvR)*(diffuseColor.rgb*0.75+0.2*nvF);
+     else outgoingLight+=skyC(nvWN)*(diffuseColor.rgb*0.5+0.06)*nvF;}
+     #include <opaque_fragment>`)
     .replace('#include <dithering_fragment>',OUTGUARD);};
   m.customProgramCacheKey=()=>'nvinst';return m;}
  function instDepth(){const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.onBeforeCompile=s=>instPatch(s,false);m.customProgramCacheKey=()=>'nvinstd';return m;}
- function skinMats(NB){const uB={value:null};
+ function skinMats(NB){const uB={value:null},uHead={value:0};
   const m=new THREE.MeshStandardMaterial({roughness:0.62,metalness:0,side:THREE.DoubleSide});
-  m.onBeforeCompile=s=>{s.uniforms.uB=uB;s.uniforms.uPastel=uPastel;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+SKIN(NB))
+  m.onBeforeCompile=s=>{s.uniforms.uB=uB;s.uniforms.uHead=uHead;s.uniforms.uPastel=uPastel;s.uniforms.uSunD=uSunD;s.uniforms.uSkyK=uSkyK;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+SKIN(NB))
    .replace('#include <beginnormal_vertex>','mat4 MB=boneNV();vec3 objectNormal=nvN((MB*vec4(normal,0.0)).xyz);')
    .replace('#include <begin_vertex>','vec3 transformed=(MB*vec4(position,1.0)).xyz;');
-   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uPastel;\n'+PASTEL_LIN).replace('#include <map_fragment>','#include <map_fragment>\nif(uPastel>0.5)diffuseColor.rgb=pastelL(diffuseColor.rgb);').replace('#include <dithering_fragment>',OUTGUARD);};
+   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uPastel;uniform float uHead;\n'+PASTEL_LIN+SKYC).replace('#include <map_fragment>','#include <map_fragment>\nif(uPastel>0.5)diffuseColor.rgb=pastelL(diffuseColor.rgb);\n'+SOFTWHITE+NV_CLOTH)
+    .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(0.78,0.46,nvSkin);')
+    .replace('#include <opaque_fragment>',SHINE+`float nvS=dot(nvWN,uSunD);
+     /* skin: the shadow edge goes warm instead of grey, as light bleeds through it; cloth: a soft sheen at the edges */
+     outgoingLight+=diffuseColor.rgb*vec3(0.55,0.16,0.10)*nvSkin*uSkyK.z*smoothstep(-0.55,0.0,nvS)*(1.0-smoothstep(0.0,0.45,nvS));
+     outgoingLight+=skyC(normalize(nvWN+vec3(0.0,0.35,0.0)))*(diffuseColor.rgb*0.75+0.05)*nvF*mix(1.0,0.6,nvSkin);
+     /* hair: a band of light across the strands */
+     if(uHead>0.5){float hb=pow(max(dot(normalize(nvWN+vec3(0.0,0.45,0.0)),normalize(uSunD+inverseTransformDirection(nvV,viewMatrix))),0.0),18.0);outgoingLight+=(1.0-nvSkin)*hb*(diffuseColor.rgb*1.1+0.05)*uSkyK.z*(0.75+0.25*sin(vMapUv.x*420.0));}}
+     #include <opaque_fragment>`).replace('#include <dithering_fragment>',OUTGUARD);};
   m.customProgramCacheKey=()=>'nvskin'+NB;
   const d=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});
   d.onBeforeCompile=s=>{s.uniforms.uB=uB;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+SKIN(NB)).replace('#include <begin_vertex>','vec3 transformed=(boneNV()*vec4(position,1.0)).xyz;');};
-  d.customProgramCacheKey=()=>'nvskind'+NB;return{m,d,uB};}
+  d.customProgramCacheKey=()=>'nvskind'+NB;return{m,d,uB,uHead};}
 
  /* the game's buffers are bigger than what is drawn, so never let Three measure them */
  const BIG=new THREE.Sphere(new THREE.Vector3(),1e6);
@@ -225,7 +269,7 @@ export function create(N,oldGL){
   if(M)for(const q of N.chars){const parts=M[q.id];if(!parts)continue;const NB=q.B.length/16;
    for(const mm of parts){const g=geoOf(mm),tx=texOf(mm.tex,false);if(!g||!tx)continue;let s=charPool[k];
     if(!s||s.NB!==NB){const mats=skinMats(NB),mesh=new THREE.Mesh(g,mats.m);mesh.customDepthMaterial=mats.d;mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh);if(s)scene.remove(s.mesh);s=charPool[k]={mesh,mats,NB};}
-    s.mesh.geometry=g;if(s.mats.m.map!==tx){const had=!!s.mats.m.map;s.mats.m.map=tx;if(!had)s.mats.m.needsUpdate=true;}s.mats.uB.value=q.B;s.mesh.visible=true;k++;}}
+    s.mesh.geometry=g;if(s.mats.m.map!==tx){const had=!!s.mats.m.map;s.mats.m.map=tx;if(!had)s.mats.m.needsUpdate=true;}s.mats.uB.value=q.B;s.mats.uHead.value=mm===parts[0]?0:1;s.mesh.visible=true;k++;}}
   for(;k<charPool.length;k++)charPool[k].mesh.visible=false;}
 
  const mStatic=batchMesh(batchMat({photo:true}),{cast:true});
@@ -343,7 +387,7 @@ export function create(N,oldGL){
   camera.fov=o.fovy*180/Math.PI;camera.near=G.cine?0.3:1;camera.far=G.cine?150:90;camera.position.set(o.eye[0],o.eye[1],o.eye[2]);camera.up.set(0,1,0);camera.lookAt(o.tgt[0],o.tgt[1],o.tgt[2]);camera.updateProjectionMatrix();
   scene.background.setRGB(o.fogC[0],o.fogC[1],o.fogC[2],THREE.SRGBColorSpace);tint(scene.background,ST.fogTint);scene.fog.color.copy(scene.background);scene.fog.near=o.fog[0];scene.fog.far=o.fog[1]*1.1;
   hemi.color.setRGB(o.amb[0],o.amb[1],o.amb[2]);hemi.groundColor.copy(hemi.color).multiplyScalar(0.6);tint(hemi.color,ST.ambTint);hemi.groundColor.copy(hemi.color).multiplyScalar(0.6);hemi.intensity=ST.ambient;
-  sun.color.setRGB(o.lc[0],o.lc[1],o.lc[2]);tint(sun.color,ST.sunTint);sun.intensity=ST.sun;const ld=ST.sunDir||o.ld;
+  sun.color.setRGB(o.lc[0],o.lc[1],o.lc[2]);tint(sun.color,ST.sunTint);sun.intensity=ST.sun;const ld=ST.sunDir||o.ld;uSunD.value.set(-ld[0],-ld[1],-ld[2]).normalize();uSkyK.value.set(ST.pastel?1:0,ST.pastel?1:0.12,ST.pastel?1:0.3);
   {const s=30/sun.shadow.mapSize.x*4,tx=Math.round(o.tgt[0]/s)*s,tz=Math.round(o.tgt[2]/s)*s;sun.target.position.set(tx,0,tz);sun.position.set(tx-ld[0]*30,-ld[1]*30,tz-ld[2]*30);}
   const ls=o.lights||[];for(let i=0;i<points.length;i++){const p=points[i],l=ls[i];if(!l){p.intensity=0;continue;}p.position.set(l.x,l.y,l.z);p.color.setRGB(Math.min(l.c[0],1),Math.min(l.c[1],1),Math.min(l.c[2],1),THREE.SRGBColorSpace);
    p.intensity=ST.pointLight*Math.max(1,l.c[0],l.c[1],l.c[2]);p.distance=l.r*1.35;}
