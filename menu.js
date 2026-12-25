@@ -133,14 +133,16 @@ function planViewBuild(){const P=PLANV,o=PLAN.fromPlan(PLANS[P.pid],P.sid),st=WO
 function render(){if(contextLost||gl.isContextLost())return;PS2C.beginFrame();resize();const asp=vw/vh;let fovy=asp>=1?50*DEG:Math.min(2*Math.atan(Math.tan(25*DEG)*1.25/asp),82*DEG);if(G&&G.cine&&state==='play')fovy=asp>=1?40*DEG:62*DEG;
  const menu=state==='title'||state==='select'||state==='help'||state==='brief'||state==='elev'||state==='shop'||!G;let eye,tgt,fogC,fog,amb,ld,lc,lights;if(NX)NX.begin(menu,ENH());
  if(menu){if(!stageBuilt)buildStage();const mv=state==='shop'?(nineBuilt||buildNine(),nineView(asp)):state==='brief'?(briefBuilt||buildBrief(),briefView(asp)):state==='elev'?elevView(asp):menuView(asp);eye=mv.eye;tgt=mv.tgt;lights=mv.lights;MSH=mv.shDir||null;SHL=mv.shl===undefined?-1:mv.shl;
-  fogC=[0.05,0.02,0.07];fog=[5,15];amb=[0.2,0.16,0.26];ld=[-0.3,-0.8,-0.5];lc=[0.22,0.18,0.24];
+  fogC=[0.05,0.02,0.07];fog=[5,15];amb=[0.2,0.16,0.26];ld=[-0.3,-0.8,-0.5];lc=[0.22,0.18,0.24];if(ART_PASTEL){fogC=[0.42,0.3,0.36];amb=[0.36,0.3,0.36];lc=[0.42,0.34,0.3];}
   if(PLANV&&state==='title'){if(!PLANV.B)planViewBuild();tgt=[PLANV.at[0],0,PLANV.at[1]];eye=[tgt[0],PLANV.h,tgt[2]+PLANV.h*0.58];lights=[];MSH=null;SHL=-1;fog=[400,500];amb=[0.62,0.58,0.66];lc=[0.55,0.5,0.5];}}
  else{SHL=-1;MSH=null;const g=G,sh=g.shake;tgt=[g.cam.x+g.cam.kx+rnd(-sh,sh)*0.5,0,g.cam.z+g.cam.kz+rnd(-sh,sh)*0.5];eye=[tgt[0],8,tgt[2]+4.6];if(asp<1){eye[1]=10.5;eye[2]=tgt[2]+6;}if(g.tankB){tgt[2]-=1.2;eye=[tgt[0],6.6,tgt[2]+5.6];if(asp<1){eye[1]=9;eye[2]=tgt[2]+7;}}if(g.range&&g.range.camK>0.001){const k=g.range.camK,d=eye[2]-tgt[2];tgt[2]-=2.3*k;eye=[tgt[0],eye[1]+3.6*k,tgt[2]+d+0.6*k];}if(g.club&&g.club.vip&&g.club.vip.camK>0.001){const k=g.club.vip.camK,v=g.club.vip;tgt[0]=lerp(tgt[0],v.chairX,k);tgt[1]=lerp(tgt[1],0.85,k);tgt[2]=lerp(tgt[2],v.chairZ-0.3,k);eye[0]=lerp(eye[0],v.chairX+1.15,k);eye[1]=lerp(eye[1],1.85,k);eye[2]=lerp(eye[2],v.chairZ-2.1,k);}if(g.def.hub==='drive'){eye=[tgt[0],13,tgt[2]+7.5];if(asp<1){eye[1]=17;eye[2]=tgt[2]+10;}}if(g.cine){eye=g.cine.eye.slice();tgt=g.cine.tgt.slice();}
   else if(g.cam.lift){const L=g.cam.lift;tgt[1]+=L*0.6;for(let i=0;i<3;i++)eye[i]=tgt[i]+(eye[i]-tgt[i])*(1-0.28*L);eye[1]+=L*0.4;}
   if((g.slots||g.casino)&&g.buzz>0)hlSway(g,eye,tgt);
   fogC=[0.07,0.03,0.09];fog=g.cine?[45,140]:g.def.hub==='drive'?[18,44]:[11,26];amb=g.def.amb||(g.def.hub==='drive'?[0.5,0.46,0.58]:g.def.hub?[0.34,0.31,0.4]:[0.42,0.36,0.5]);ld=[-0.4,-1,-0.3];lc=g.def.lc||[0.6,0.5,0.52];if(ENH()){amb=amb.map(v=>v*0.72);lc=g.def.lc?lc.map(v=>v*0.85):[0.42,0.47,0.66];}
+  if(ART_PASTEL){const s=sunsetLight({fogC,amb,lc,ld},'play');fogC=s.fogC;amb=s.amb;lc=s.lc;ld=s.ld;if(!(NX&&NX.live)){amb=amb.map(v=>v*0.78);lc=lc.map(v=>v*0.8);}}
   const ls=g.lights.concat(discoLights(g)).sort((a,b)=>Math.hypot(a.x-tgt[0],a.z-tgt[2])-Math.hypot(b.x-tgt[0],b.z-tgt[2])).slice(0,6);
   if(g.def.hub==='drive'){const c=g.pcar;ls.push({x:c.x+Math.sin(c.h)*2.2,y:0.6,z:c.z+Math.cos(c.h)*2.2,r:4.5,c:[1.2,1.1,0.9]});}
+  if(ART_PASTEL)for(let i=0;i<ls.length;i++)ls[i]=Object.assign({},ls[i],{c:ls[i].c.map(v=>v*SUNSET_LIGHT.lamp)});
   for(const f of g.flashes.slice(-2))if(!f.sil)ls.push({x:f.x,y:f.y,z:f.z,r:f.big?6:4.5,c:[1.4,1.1,0.6]});lights=ls;}
  const l=Math.hypot(...ld);ld=ld.map(v=>v/l);
  const pv=!!(PLANV&&PLANV.B&&menu&&state==='title'),proj=M4.persp(fovy,asp,(menu||(G&&G.cine))?0.3:2,pv?300:(G&&G.cine)?150:80),view=M4.lookAt(eye,tgt,[0,1,0]);VP=M4.mul(proj,view);invVP=M4.inv(VP);
@@ -180,7 +182,7 @@ function render(){if(contextLost||gl.isContextLost())return;PS2C.beginFrame();re
   gl.bindFramebuffer(gl.FRAMEBUFFER,bloomA.fb);gl.bindTexture(gl.TEXTURE_2D,bloomB.tex);gl.uniform2f(L4.uD,0,1/blH);gl.drawArrays(gl.TRIANGLES,0,6);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);}
  quadPass(P2,L2);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,bloomA?bloomA.tex:rt.tex);gl.uniform1i(L2.uB,1);gl.activeTexture(gl.TEXTURE0);
- gl.bindTexture(gl.TEXTURE_2D,rt.tex);gl.uniform1i(L2.uS,0);gl.uniform2f(L2.uRes,rtW,rtH);gl.uniform1f(L2.uDith,enh?0:1);gl.uniform1f(L2.uVHS,menu?(enh?0.3:1):0);gl.uniform1f(L2.uGrain,SET.grain);gl.uniform1f(L2.uGlitch,SET.glitch?(menu?1:0.3):0);gl.uniform1f(L2.uBloom,enh?(menu?0.9:0.75):0);gl.uniform1f(L2.uEnh,enh?1:0);gl.uniform1f(L2.uTime,menuT);
+ gl.bindTexture(gl.TEXTURE_2D,rt.tex);gl.uniform1i(L2.uS,0);gl.uniform2f(L2.uRes,rtW,rtH);gl.uniform1f(L2.uDith,enh?0:1);gl.uniform1f(L2.uVHS,menu?(enh?0.3:1):0);gl.uniform1f(L2.uGrain,SET.grain);gl.uniform1f(L2.uGlitch,SET.glitch?(menu?1:0.3):0);gl.uniform1f(L2.uBloom,enh?(menu?0.9:ART_PASTEL?0.3:0.75):0);gl.uniform1f(L2.uEnh,enh?1:0);gl.uniform1f(L2.uTime,menuT);
  const fl=(!menu&&G)?G.flash:0,fc=(!menu&&G)?G.flashC:[0,0,0];gl.uniform4f(L2.uFlash,fc[0],fc[1],fc[2],clamp(fl,0,0.7));
  gl.drawArrays(gl.TRIANGLES,0,6);gl.disableVertexAttribArray(L2.aQ);
  if(NX&&(NX.live||NX.warming))NX.draw({G,eye,tgt,fovy,asp,lights,amb,lc,ld,fog,fogC,dynB,poolB,glassB,ovB,IBhi,IBlo,atlasTex,grain:SET.grain,time:menuT});

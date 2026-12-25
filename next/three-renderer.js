@@ -30,9 +30,8 @@ const STYLES={
  noir:{name:'NEON NOIR',exposure:1.0,sun:1.6,ambient:2.4,pointLight:4.2,glow:4.5,rough:0.55,bloom:{strength:0.95,radius:0.75,threshold:0.85},
   sunTint:[0.55,0.7,1.25],ambTint:[0.75,0.65,1.25],fogTint:[0.55,0.35,0.85],
   g:{sat:1.3,con:1.18,lift:[0.0,-0.01,0.03],gain:[1.04,0.97,1.08],shadow:[0.75,0.85,1.35],high:[1.15,0.95,1.05],vig:1.2,grain:0.5,ca:0.008}},
- pastel:{name:'SUNSET PASTEL',exposure:1.55,sun:7.0,ambient:4.6,pointLight:1.2,groundTint:[2.4,2.0,1.9],glow:2.4,rough:1.1,bloom:{strength:0.45,radius:0.9,threshold:1.1},
-  sunTint:[1.7,1.15,0.8],ambTint:[1.5,1.25,1.45],fogTint:[3.2,2.2,2.3],sunDir:[0.62,-0.45,0.64],
-  g:{sat:1.0,con:0.9,lift:[0.08,0.05,0.08],gain:[1.06,1.0,0.96],shadow:[0.85,0.85,1.2],high:[1.1,1.0,0.92],vig:0.5,grain:0.2,ca:0.0}},
+ pastel:{name:'SUNSET PASTEL',pastel:true,exposure:1.05,sun:6.2,ambient:4.6,pointLight:1.6,glow:2.6,rough:1.15,bloom:{strength:0.42,radius:0.85,threshold:1.05},
+  g:{sat:1.12,con:1.07,lift:[0.05,0.03,0.05],gain:[1.04,1.0,0.97],shadow:[0.9,0.88,1.12],high:[1.08,1.0,0.93],vig:0.45,grain:0.2,ca:0.0}},
  comic:{name:'COMIC INK',exposure:1.35,sun:3.4,ambient:5.2,pointLight:2.4,glow:3.0,rough:1.3,bloom:{strength:0.25,radius:0.4,threshold:1.2},
   g:{sat:1.35,con:1.05,lift:[0.03,0.02,0.04],gain:[1,1,1],shadow:[0.95,0.95,1.1],high:[1,1,1],vig:0.0,grain:0.0,ca:0.0,bands:3,ink:1.0}},
  vhs:{name:'VHS 1986',exposure:1.15,sun:3.0,ambient:3.9,pointLight:2.8,glow:3.6,rough:0.9,bloom:{strength:0.7,radius:0.9,threshold:0.9},
@@ -40,7 +39,9 @@ const STYLES={
   g:{sat:0.85,con:1.08,lift:[0.035,0.02,0.04],gain:[1.06,1.0,0.92],shadow:[1.0,0.9,1.15],high:[1.1,1.02,0.88],vig:1.0,grain:1.3,ca:0.0,vhs:1.4}},
 };
 const GRADE0={sat:1.1,con:1.0,lift:[0,0,0],gain:[1,1,1],shadow:[0.94,0.96,1.08],high:[1.05,1.0,0.95],vig:0.75,grain:1,ca:0.004,bands:0,ink:0,vhs:0};
-function styleName(){let n=window.NVSTYLE;if(!n)try{n=localStorage.getItem('nvstyle');}catch(e){}return STYLES[n]?n:'classic';}
+/* style.js ART_STYLE is the game-wide switch (default pastel); window.NVSTYLE can still flip it live here for the sample looks */
+function styleName(){const n=window.NVSTYLE||(typeof ART_STYLE!=='undefined'?ART_STYLE:'classic');return STYLES[n]?n:'classic';}
+const PASTEL_LIN=typeof PASTEL_GLSL_LIN!=='undefined'?PASTEL_GLSL_LIN:'vec3 pastelL(vec3 c){return c;}';
 
 /* A single not-a-number pixel is smeared over the whole screen by the bloom blur and shows as a black frame, and real
    graphics chips produce one from a zero-length normal or a negative colour where software GL does not. So normals are
@@ -82,9 +83,9 @@ export function create(N,oldGL){
  const points=[];for(let i=0;i<LOOK.maxLights;i++){const l=new THREE.PointLight(0xffffff,0,1,1.1);scene.add(l);points.push(l);}
 
  /* ---- ground under and around the level, so the world does not end in a void ---- */
- {const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#2a2140';x.fillRect(0,0,128,128);
-  for(let i=0;i<900;i++){x.fillStyle=`rgba(${90+Math.random()*60|0},${70+Math.random()*40|0},${130+Math.random()*60|0},${0.05+Math.random()*0.1})`;x.fillRect(Math.random()*128,Math.random()*128,2,2);}
-  x.strokeStyle='rgba(0,0,0,.35)';x.lineWidth=2;x.strokeRect(0,0,128,128);x.strokeRect(0,0,64,64);x.strokeRect(64,64,64,64);
+ {const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const pst=typeof ART_PASTEL!=='undefined'&&ART_PASTEL;x.fillStyle=pst?'#b89a96':'#2a2140';x.fillRect(0,0,128,128);
+  for(let i=0;i<900;i++){x.fillStyle=pst?`rgba(${200+Math.random()*55|0},${170+Math.random()*50|0},${160+Math.random()*50|0},${0.05+Math.random()*0.1})`:`rgba(${90+Math.random()*60|0},${70+Math.random()*40|0},${130+Math.random()*60|0},${0.05+Math.random()*0.1})`;x.fillRect(Math.random()*128,Math.random()*128,2,2);}
+  x.strokeStyle=pst?'rgba(90,60,70,.18)':'rgba(0,0,0,.35)';x.lineWidth=2;x.strokeRect(0,0,128,128);x.strokeRect(0,0,64,64);x.strokeRect(64,64,64,64);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(200,200);t.magFilter=THREE.NearestFilter;
   const g=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshStandardMaterial({map:t,roughness:0.5}));g.rotation.x=-Math.PI/2;g.position.y=-0.03;g.receiveShadow=true;g.name='ground';scene.add(g);N._ground=g;}
 
@@ -96,14 +97,15 @@ export function create(N,oldGL){
   return e.t;}
 
  /* ---- materials ---- */
- const uGlow={value:LOOK.glow},uRough={value:1};
+ const uGlow={value:LOOK.glow},uRough={value:1},uPastel={value:0};
  function batchMat(opts){const m=new THREE.MeshStandardMaterial(Object.assign({vertexColors:true,alphaTest:0.5,side:THREE.DoubleSide,roughness:0.82,metalness:0},opts));
   const glass=!!opts.transparent;
-  m.onBeforeCompile=s=>{s.uniforms.uGlow=uGlow;s.uniforms.uRough=uRough;
+  m.onBeforeCompile=s=>{s.uniforms.uGlow=uGlow;s.uniforms.uRough=uRough;s.uniforms.uPastel=uPastel;
    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying float vEm;')
     .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvEm=dot(objectNormal,objectNormal)<0.01?1.0:0.0;if(vEm>0.5)objectNormal=vec3(0.0,1.0,0.0);')
     .replace('#include <color_vertex>','#include <color_vertex>\nvColor.rgb=pow(max(vColor.rgb,vec3(0.0)),vec3(2.2));');
-   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vEm;uniform float uGlow;uniform float uRough;')
+   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vEm;uniform float uGlow;uniform float uRough;uniform float uPastel;\n'+PASTEL_LIN)
+    .replace('#include <color_fragment>','#include <color_fragment>\nif(uPastel>0.5&&vEm<0.5)diffuseColor.rgb=pastelL(diffuseColor.rgb);')
     .replace('#include <roughnessmap_fragment>',ROUGH)
     .replace('#include <alphatest_fragment>','#include <alphatest_fragment>\n'+(glass?`diffuseColor.a=(vMapUv.x>${GL_[0][0]}&&vMapUv.x<${GL_[0][1]}&&vMapUv.y>${GL_[1][0]}&&vMapUv.y<${GL_[1][1]})?0.3:1.0;`:''))
     .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nif(vEm>0.5){totalEmissiveRadiance=diffuseColor.rgb*uGlow;diffuseColor.rgb=vec3(0.0);roughnessFactor=1.0;}')
@@ -114,19 +116,19 @@ export function create(N,oldGL){
    .replace('#include <begin_vertex>','vec3 transformed=gW;').replace('#include <uv_vertex>','#include <uv_vertex>\nvMapUv=mix(iU.xy,iU.zw,uv);');
   else s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','geomNV();vec3 transformed=gW;');}
  function instMat(){const m=new THREE.MeshStandardMaterial({alphaTest:0.5,roughness:0.6,metalness:0,side:THREE.DoubleSide});
-  m.onBeforeCompile=s=>{s.uniforms.uGlow=uGlow;instPatch(s,true);
-   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vIC;uniform float uGlow;')
-    .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=vIC.rgb;')
+  m.onBeforeCompile=s=>{s.uniforms.uGlow=uGlow;s.uniforms.uPastel=uPastel;instPatch(s,true);
+   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vIC;uniform float uGlow;uniform float uPastel;\n'+PASTEL_LIN)
+    .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=vIC.rgb;if(uPastel>0.5&&vIC.w<0.5)diffuseColor.rgb=pastelL(diffuseColor.rgb);')
     .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nif(vIC.w>0.5){totalEmissiveRadiance=diffuseColor.rgb*uGlow;diffuseColor.rgb=vec3(0.0);}')
     .replace('#include <dithering_fragment>',OUTGUARD);};
   m.customProgramCacheKey=()=>'nvinst';return m;}
  function instDepth(){const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.onBeforeCompile=s=>instPatch(s,false);m.customProgramCacheKey=()=>'nvinstd';return m;}
  function skinMats(NB){const uB={value:null};
   const m=new THREE.MeshStandardMaterial({roughness:0.62,metalness:0,side:THREE.DoubleSide});
-  m.onBeforeCompile=s=>{s.uniforms.uB=uB;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+SKIN(NB))
+  m.onBeforeCompile=s=>{s.uniforms.uB=uB;s.uniforms.uPastel=uPastel;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+SKIN(NB))
    .replace('#include <beginnormal_vertex>','mat4 MB=boneNV();vec3 objectNormal=nvN((MB*vec4(normal,0.0)).xyz);')
    .replace('#include <begin_vertex>','vec3 transformed=(MB*vec4(position,1.0)).xyz;');
-   s.fragmentShader=s.fragmentShader.replace('#include <dithering_fragment>',OUTGUARD);};
+   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uPastel;\n'+PASTEL_LIN).replace('#include <map_fragment>','#include <map_fragment>\nif(uPastel>0.5)diffuseColor.rgb=pastelL(diffuseColor.rgb);').replace('#include <dithering_fragment>',OUTGUARD);};
   m.customProgramCacheKey=()=>'nvskin'+NB;
   const d=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});
   d.onBeforeCompile=s=>{s.uniforms.uB=uB;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+SKIN(NB)).replace('#include <begin_vertex>','vec3 transformed=(boneNV()*vec4(position,1.0)).xyz;');};
@@ -229,9 +231,9 @@ export function create(N,oldGL){
  /* ---- art style: lighting multipliers + the grade above ---- */
  let ST=null,stN='';const tint=(c,k)=>{if(k)c.setRGB(c.r*k[0],c.g*k[1],c.b*k[2]);};
  function applyStyle(){const n=styleName();if(n===stN)return;stN=n;N.style=n;ST=Object.assign({},LOOK,STYLES[n]);const G2=Object.assign({},GRADE0,STYLES[n].g||{}),U=film.uniforms;
-  renderer.toneMappingExposure=ST.exposure;uGlow.value=ST.glow;uRough.value=ST.rough||1;bloom.strength=ST.bloom.strength;bloom.radius=ST.bloom.radius;bloom.threshold=ST.bloom.threshold;
+  renderer.toneMappingExposure=ST.exposure;uPastel.value=ST.pastel?1:0;uGlow.value=ST.glow;uRough.value=ST.rough||1;bloom.strength=ST.bloom.strength;bloom.radius=ST.bloom.radius;bloom.threshold=ST.bloom.threshold;
   U.sat.value=G2.sat;U.con.value=G2.con;U.lift.value.fromArray(G2.lift);U.gain.value.fromArray(G2.gain);U.shT.value.fromArray(G2.shadow);U.hiT.value.fromArray(G2.high);
-  U.vig.value=G2.vig;U.gk.value=G2.grain;U.ca.value=G2.ca;U.bands.value=G2.bands;U.ink.value=0;inkP.enabled=G2.ink>0;{const sm=inkP.enabled||window.QLOCK>=2?0:4;for(const rt of [composer.renderTarget1,composer.renderTarget2])if(rt.samples!==sm){rt.samples=sm;rt.dispose();}}inkP.uniforms.ink.value=G2.ink;N._ground.material.color.setRGB(...(ST.groundTint||[1,1,1]));U.vhs.value=G2.vhs;}
+  U.vig.value=G2.vig;U.gk.value=G2.grain;U.ca.value=G2.ca;U.bands.value=G2.bands;U.ink.value=0;inkP.enabled=G2.ink>0;{const sm=inkP.enabled||window.QLOCK>=2?0:4;for(const rt of [composer.renderTarget1,composer.renderTarget2])if(rt.samples!==sm){rt.samples=sm;rt.dispose();}}inkP.uniforms.ink.value=G2.ink;N._ground.material.color.setRGB(...(ST.groundTint||(ST.pastel?[1,1,1]:[1,1,1])));U.vhs.value=G2.vhs;}
 
  /* ---- sizing and quality. Levels: 0 full, 1 lower resolution, 2 no shadows, 3 no bloom and half resolution.
     Automatic by frame time, or forced by window.QLOCK (the same switch the classic renderer and the tests use). ---- */

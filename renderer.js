@@ -73,7 +73,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform sampler2D uTex;uniform vec3 uFogC;uniform float uPix;uniform vec3 uLD;uniform vec3 uLC;uniform vec3 uAmb;uniform vec4 uPL[${NL}];uniform vec3 uPC[${NL}];uniform vec3 uCam;
+`+(ART_PASTEL?'#define PASTEL 1\n'+PASTEL_GLSL+'\n':'')+`uniform sampler2D uTex;uniform vec3 uFogC;uniform float uPix;uniform vec3 uLD;uniform vec3 uLC;uniform vec3 uAmb;uniform vec4 uPL[${NL}];uniform vec3 uPC[${NL}];uniform vec3 uCam;
 uniform sampler2D uSh;uniform mat4 uLVP;uniform float uShOn;uniform float uHaze;uniform float uBump;uniform float uShL;uniform float uBlend;uniform sampler2D uRoom;
 varying vec3 vC;varying vec3 vT;varying float vF;varying vec3 vW;varying vec3 vN;varying float vE;varying vec4 vS;
 float unpackD(vec4 c){return dot(c,vec4(1.0,1.0/255.0,1.0/65025.0,1.0/16581375.0));}
@@ -83,6 +83,9 @@ void main(){float cA=1.0;vec2 uv=vT.xy/vT.z;if(uv.x>${GLASS[0][0]}&&uv.x<${GLASS
  vec4 t=texture2D(uTex,uv);
  if(uBlend>0.5){vec4 tb=texture2D(uTex,uv+vS.xy);t.rgb=mix(t.rgb,tb.rgb,clamp((vS.z*1.3-1.0+tb.a)*5.0,0.0,1.0));}
  if(t.a<0.5)discard;vec3 col=t.rgb*vC;
+#ifdef PASTEL
+ if(vE<0.5)col=uPix>0.5?pastelC(col):pastelC(t.rgb)*vC;
+#endif
  if(uPix>0.5&&vE<0.5){vec3 n0=normalize(vN),n=n0;
 #ifdef HAS_D
   float h=dot(t.rgb,vec3(0.3,0.59,0.11));vec3 dpx=dFdx(vW),dpy=dFdy(vW);float dhx=dFdx(h),dhy=dFdy(h);vec3 r1=cross(dpy,n),r2=cross(n,dpx);float det=dot(dpx,r1);
@@ -216,7 +219,7 @@ function makeAtlas(){
  tile(36,x=>{x.fillStyle='#1a1820';x.fillRect(0,0,32,32);x.strokeStyle='#d9b060';x.lineWidth=2;x.beginPath();x.arc(16,16,11,0,TAU);x.stroke();x.fillStyle='#d9b060';x.fillRect(11,10,2,12);x.fillRect(19,10,2,12);x.fillRect(11,15,10,2);});
  tile(37,x=>{x.fillStyle='#cfc3cb';x.fillRect(0,0,32,32);speck(x,50,['#bfb3bb','#ddd3db']);x.fillStyle='#a99ca6';x.fillRect(0,15,32,1);x.fillRect(15,0,1,32);});
  tile(38,x=>{x.fillStyle='#e8d0a0';x.fillRect(0,0,32,32);speck(x,140,['#d8bc88','#f4e0b4','#c8ac78']);});
- tile(39,x=>{x.fillStyle='#0b3a6c';x.fillRect(0,0,32,32);for(let i=0;i<12;i++){x.fillStyle=i%3?'#2a78b4':'#8ad0f0';x.fillRect(srand()*28|0,srand()*32|0,4+srand()*6|0,1);}});
+ tile(39,x=>{x.fillStyle=ART_PASTEL?'#1f9fb4':'#0b3a6c';x.fillRect(0,0,32,32);for(let i=0;i<12;i++){x.fillStyle=ART_PASTEL?(i%3?'#5cd0d4':'#d8fbf4'):i%3?'#2a78b4':'#8ad0f0';x.fillRect(srand()*28|0,srand()*32|0,4+srand()*6|0,1);}});
  tile(40,x=>{x.fillStyle='#b8902e';x.fillRect(0,0,32,32);x.fillStyle='#e0bc5a';x.fillRect(2,4,13,27);x.fillRect(17,4,13,27);x.fillStyle='#7a5a14';x.fillRect(15,4,2,28);x.fillStyle='#1a1418';x.fillRect(10,0,12,3);x.fillStyle='#ff4040';x.fillRect(14,1,4,1);});
  tile(41,x=>{x.fillStyle='#f1e8dc';x.fillRect(0,0,32,32);x.strokeStyle='#cdbca6';x.lineWidth=1;for(let i=0;i<3;i++){x.beginPath();x.moveTo(srand()*32,0);x.bezierCurveTo(srand()*32,10,srand()*32,22,srand()*32,32);x.stroke();}x.strokeStyle='#d9b060';x.beginPath();x.moveTo(0,srand()*32);x.lineTo(32,srand()*32);x.stroke();x.fillStyle='#e2d6c6';x.fillRect(0,31,32,1);x.fillRect(31,0,1,32);});
  tile(42,x=>{x.fillStyle='#0a1226';x.fillRect(0,0,32,32);for(let i=0;i<7;i++){const w=3+srand()*4,h=6+srand()*18;x.fillStyle='#050812';x.fillRect(i*4.6,32-h,w,h);x.fillStyle='#ffd36b';for(let k=0;k<4;k++)if(srand()<0.6)x.fillRect(i*4.6+1+(srand()*(w-1)|0),32-h+2+(srand()*(h-3)|0),1,1);}x.fillStyle='rgba(120,180,255,.15)';x.fillRect(0,0,32,12);x.fillStyle='#c9a24a';x.fillRect(0,0,2,32);x.fillRect(30,0,2,32);x.fillRect(0,0,32,2);});

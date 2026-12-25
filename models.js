@@ -894,7 +894,8 @@ void main(){mat4 M=uB[int(aBi.x)]*aBw.x+uB[int(aBi.y)]*aBw.y+uB[int(aBi.z)]*aBw.
  for(int i=0;i<8;i++){vec3 L=uPL[i].xyz-w.xyz;float d=length(L);L/=max(d,0.001);float a=clamp(1.0-d/max(uPL[i].w,0.001),0.0,1.0);a*=a;l+=uPC[i]*a*max((dot(n,L)+0.25)/1.25,0.0);sp+=a*pow(max(dot(n,normalize(L+V)),0.0),16.0)*length(uPC[i])*0.05;}
  l+=pow(1.0-max(dot(n,V),0.0),3.0)*vec3(0.45,0.3,0.6)*0.3;vL=l;vS=sp;vT=aT;vF=clamp((length(uCam-w.xyz)-uFog.x)/(uFog.y-uFog.x),0.0,1.0);gl_Position=uVP*w;}`;
 const FS=`precision highp float;varying vec2 vT;varying vec3 vL;varying float vS;varying float vF;uniform sampler2D uTex;uniform vec3 uFogC;
-void main(){vec3 c=texture2D(uTex,vT).rgb*vL+vec3(vS)*0.5;gl_FragColor=vec4(mix(c,uFogC,vF),1.0);}`;
+`+(ART_PASTEL?PASTEL_GLSL:'vec3 pastelC(vec3 c){return c;}')+`
+void main(){vec3 c=pastelC(texture2D(uTex,vT).rgb)*vL+vec3(vS)*0.5;gl_FragColor=vec4(mix(c,uFogC,vF),1.0);}`;
 function sh(t,src){const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const message=gl.getShaderInfoLog(s);gl.deleteShader(s);throw new Error(message);}return s;}
 function mkTex(cnv){const t=gl.createTexture();try{gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cnv);gl.generateMipmap(gl.TEXTURE_2D);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t;}catch(e){gl.deleteTexture(t);throw e;}}
