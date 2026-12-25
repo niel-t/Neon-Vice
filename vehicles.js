@@ -4,15 +4,31 @@
 if(!gl)throw new Error('no webgl');/* no WebGL: stop here too, so the page shows the one clear error instead of a chain of missing names */
 /* ================= VEHICLES ================= */
 const CHR=[0.9,0.91,0.94],LENS_W=[1,0.97,0.86],LENS_R=[1,0.07,0.12],LENS_A=[1,0.55,0.12];
-function rideKit(B,x,z,s,a){const b=A.mul(A.mul(A.T(x,0,z),A.RY(a||0)),A.S(s,s,s));
- const P=(px,py,pz,rz,sx,sy,sz,c,uv,em)=>B.box(A.mul(A.mul(A.mul(b,A.T(px,py,pz)),A.RZ(rz)),A.S(sx,sy,sz)),c,!!em,uv);
- const ring=(m0,zo,rad,th,n,w,col,uv,spin)=>{const L=2*rad*Math.tan(Math.PI/n)*1.04,rr=rad-th/2;for(let k=0;k<n;k++){const an=spin+k*TAU/n;B.box(A.mul(m0,A.mul(A.T(Math.cos(an)*rr,Math.sin(an)*rr,zo),A.mul(A.RZ(an),A.S(th,L,w)))),col,false,uv);}};
- const W=(wx,wz,R,w,rim,spin,opt)=>{if(CARREC&&CARREC.B===B){CARREC.wheels.push({a:[wx,wz,R,w,rim,spin,opt],round:B.round});return;}opt=opt||{};const m0=A.mul(b,A.T(wx,R,wz)),sd=Math.sign(wz)||1,f=sd*(w/2),lite=opt.lite;
+/* a turned shape round the wheel's axle: pts = [radius, z, how far the normal leans along the axle (-1..1)], smooth shaded */
+function lathe(B,m0,pts,n,col,uv,tread){uv=uv||WUV;const um=(uv[0]+uv[2])/2,vm=(uv[1]+uv[3])/2,s=Math.hypot(m0[0],m0[4],m0[8])||1;B.ensure(n*(pts.length-1)*6);
+ const put=(p,i)=>{const an=i*TAU/n,c=Math.cos(an),k=Math.sin(an),x=c*p[0],y=k*p[0],z=p[1],nr=Math.sqrt(Math.max(0,1-p[2]*p[2])),nx=c*nr,ny=k*nr,nz=p[2],tr=tread&&nr===1;
+  B.vtx(m0[0]*x+m0[1]*y+m0[2]*z+m0[3],m0[4]*x+m0[5]*y+m0[6]*z+m0[7],m0[8]*x+m0[9]*y+m0[10]*z+m0[11],(m0[0]*nx+m0[1]*ny+m0[2]*nz)/s,(m0[4]*nx+m0[5]*ny+m0[6]*nz)/s,(m0[8]*nx+m0[9]*ny+m0[10]*nz)/s,tr?(i&1?uv[2]:uv[0]):um,vm,col);};
+ for(let j=0;j<pts.length-1;j++)for(let i=0;i<n;i++){const a=pts[j],b=pts[j+1];put(a,i);put(a,i+1);put(b,i+1);if(b[0]<1e-6)continue;put(a,i);put(b,i+1);put(b,i);}}
+/* the plain wheel made of boxes, for the PS1 RETRO look */
+function wheelBoxes(B,ring,m0,sd,f,R,w,rim,spin,opt){const lite=opt.lite;
   ring(m0,0,R,R*0.3,lite?10:14,w,[1,1,1],TUV[59],spin);for(let k=0;k<(lite?2:3);k++)B.box(A.mul(A.mul(m0,A.RZ(spin+k*Math.PI/(lite?4:6))),A.S(R*1.34,R*1.34,w*0.94)),[0.09,0.09,0.1]);
   if(opt.white)ring(m0,f+sd*0.003,R*0.84,R*0.17,14,0.008,[0.96,0.95,0.92],null,spin);
   ring(m0,f+sd*0.004,R*0.66,R*0.12,lite?8:12,0.014,rim,TUV[58],spin);
   if(!lite){const sp=opt.spokes||5;for(let k=0;k<sp;k++)B.box(A.mul(A.mul(A.mul(m0,A.T(0,0,f+sd*0.006)),A.RZ(spin+k*Math.PI/sp)),A.S(R*1.1,R*0.11,0.01)),rim.map(v=>v*0.6),false,TUV[58]);}
-  B.box(A.mul(A.mul(A.mul(m0,A.T(0,0,f+sd*0.01)),A.RZ(spin)),A.S(R*0.3,R*0.3,0.016)),rim,false,TUV[58]);};
+  B.box(A.mul(A.mul(A.mul(m0,A.T(0,0,f+sd*0.01)),A.RZ(spin)),A.S(R*0.3,R*0.3,0.016)),rim,false,TUV[58]);}
+function rideKit(B,x,z,s,a){const b=A.mul(A.mul(A.T(x,0,z),A.RY(a||0)),A.S(s,s,s));
+ const P=(px,py,pz,rz,sx,sy,sz,c,uv,em)=>B.box(A.mul(A.mul(A.mul(b,A.T(px,py,pz)),A.RZ(rz)),A.S(sx,sy,sz)),c,!!em,uv);
+ const ring=(m0,zo,rad,th,n,w,col,uv,spin)=>{const L=2*rad*Math.tan(Math.PI/n)*1.04,rr=rad-th/2;for(let k=0;k<n;k++){const an=spin+k*TAU/n;B.box(A.mul(m0,A.mul(A.T(Math.cos(an)*rr,Math.sin(an)*rr,zo),A.mul(A.RZ(an),A.S(th,L,w)))),col,false,uv);}};
+ const W=(wx,wz,R,w,rim,spin,opt)=>{if(CARREC&&CARREC.B===B){CARREC.wheels.push({a:[wx,wz,R,w,rim,spin,opt],round:B.round});return;}opt=opt||{};const m0=A.mul(b,A.T(wx,R,wz)),sd=Math.sign(wz)||1,f=sd*(w/2),lite=opt.lite;
+  if(!ENH()){wheelBoxes(B,ring,m0,sd,f,R,w,rim,spin,opt);return;}
+  /* turned on a lathe: smooth round tyre, dished rim and hub. It also costs fewer vertices than the ring of rounded boxes it replaced */
+  const n=lite?18:24,TY=TUV[59],CH=TUV[58],BK=[0.05,0.05,0.055],DK=[0.16,0.16,0.18],r0=B.round,h=w/2;
+  lathe(B,m0,[[R*0.6,-sd*h,-sd],[R*0.93,-sd*h,-sd],[R,-sd*h*0.72,0],[R,sd*h*0.72,0],[R*0.93,sd*h,sd],[R*0.7,sd*h*1.0,sd]],n,[1,1,1],TY,true);
+  if(opt.white)lathe(B,m0,[[R*0.89,f+sd*0.003,sd],[R*0.77,f+sd*0.003,sd]],n,[0.96,0.95,0.92],null);
+  lathe(B,m0,[[R*0.72,f+sd*0.004,sd*0.6],[R*0.64,f+sd*0.004,sd],[R*0.6,f-sd*w*0.16,0]],n,rim,CH);
+  lathe(B,m0,[[R*0.61,f-sd*w*0.16,sd],[0,f-sd*w*0.16,sd]],n,opt.white||lite?DK:BK,null);
+  B.round=0;const sp=lite?5:opt.spokes||5;for(let k=0;k<sp;k++){const an=spin+k*TAU/sp;B.box(A.mul(A.mul(A.mul(m0,A.RZ(an)),A.T(R*0.34,0,f-sd*w*0.06)),A.S(R*0.6,R*(lite?0.17:0.14),w*0.09)),rim,false,CH);}B.round=r0;
+  lathe(B,m0,[[R*0.2,f-sd*w*0.08,0],[R*0.17,f+sd*0.006,sd*0.7],[0,f+sd*0.012,sd]],lite?8:12,rim,CH);};
  return{b,P,W};}
 function rideId(){return (CHARS[selIdx]||{}).id||'money';}
 function myCar(){const p=PROG[rideId()];return (p&&p.car)||'beater';}
@@ -35,9 +51,11 @@ function drawLambo(B,x,z,s,a,col,spin){const {b,P,W}=rideKit(B,x,z,s,a),C=col||[
   if(j===4&&xm<0.47&&xm>-0.3)return[Gc,GL];if(j===5&&xm<0.47&&xm>0.1)return[Gc,GL];if(j===5&&xm<-0.3&&xm>-0.52)return[[0.5,0.5,0.6],GL];if(j===1)return[C.map(v=>v*0.8),PF];return[C,PF];};
  const SEE=typeof CARREC!=='undefined'&&CARREC&&CARREC.B===B?CARREC.G:null;/* see-through build (cars.js carCache): panes to the glass batch, a fitted cabin */
  const quad=(pts,c,uv,cen)=>{const T=pts.map(tw);let n=nrm(T[0],T[1],T[2]);if(SEE&&c===Gc){if(n)SEE.quad(T,n[0],n[1],n[2],TUV[20],CAR_TINT);return;}const cw=tw(cen),m=[(T[0][0]+T[2][0])/2-cw[0],(T[0][1]+T[2][1])/2-cw[1],(T[0][2]+T[2][2])/2-cw[2]];if(n[0]*m[0]+n[1]*m[1]+n[2]*m[2]<0){T.reverse();n=n.map(q=>-q);}B.quad(T,n[0],n[1],n[2],uv||WUV,c);};
+ const n0=B.n;
  for(let i=0;i<ST.length-1;i++){const A0=prof(ST[i]),A1=prof(ST[i+1]),x0=ST[i][0],x1=ST[i+1][0],inset=ST[i][2]<.5&&ST[i+1][2]<.5;
   for(let j=0;j<6;j++)for(const sd of [1,-1]){const p=[[x0,A0[j][1],A0[j][0]*sd],[x1,A1[j][1],A1[j][0]*sd],[x1,A1[j+1][1],A1[j+1][0]*sd],[x0,A0[j+1][1],A0[j+1][0]*sd]];const [c,uv]=mat(x0,x1,j,inset);quad(p,c,uv,[(x0+x1)/2,0.33,0]);}}
  for(const [k,dir] of [[0,1],[ST.length-1,-1]]){const t=ST[k],pr=prof(t),c0=[t[0],(t[1]+t[9])/2,0];for(let j=0;j<6;j++)for(const sd of [1,-1])quad([c0,c0,[t[0],pr[j][1],pr[j][0]*sd],[t[0],pr[j+1][1],pr[j+1][0]*sd]],k?[0.12,0.1,0.12]:C,k?null:PF,[t[0]-dir,c0[1],0]);}
+ smoothBody(B,n0);
  if(SEE){const IN=[0.1,0.09,0.1],TAN=[0.62,0.46,0.3];P(0.08,0.15,0,0,0.82,0.04,0.86,IN);P(0.5,0.3,0,0,0.05,0.26,0.84,IN);P(0.44,0.41,0,0,0.12,0.04,0.8,IN);P(-0.33,0.34,0,0,0.05,0.36,0.8,IN);P(0.02,0.22,0,0,0.5,0.1,0.12,IN);
   for(const sd of [1,-1]){P(-0.1,0.2,sd*0.24,0,0.34,0.08,0.28,TAN);P(-0.27,0.36,sd*0.24,0.3,0.07,0.34,0.28,TAN);}
   P(0.3,0.4,-0.24,0.9,0.14,0.03,0.03,IN);P(0.24,0.44,-0.24,0.4,0.03,0.17,0.03,IN);P(0.24,0.44,-0.24,0.4,0.03,0.03,0.18,IN);}
@@ -62,7 +80,7 @@ function drawLambo(B,x,z,s,a,col,spin){const {b,P,W}=rideKit(B,x,z,s,a),C=col||[
  for(let i=0;i<6;i++)P(-.66-i*.07,.565,0,0,.035,.012,.6,D);
  P(-1.1,.745,0,.06,.3,.025,1.02,C,PT);for(const sd of [1,-1])P(-1.1,.73,sd*.51,0,.3,.07,.02,C.map(v=>v*0.8),PT);
  P(1.25,.17,0,0,.04,.04,.82,D);P(-1.257,.27,0,0,.01,.07,.26,[.95,.95,.9]);
- P(0,.012,0,0,2.5,.008,1.26,[1,.2,.75],null,1);}
+ glowPlate(P,2.5,1.22,[1,.2,.75]);}
 /* ---------- gold M over the McWey Tower entrance ---------- */
 function goldStroke(B,x0,y0,x1,y1,z,t,d,col,em,uv){const dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy)||0.01,a=Math.atan2(dy,dx);B.box(A.mul(A.mul(A.T((x0+x1)/2,(y0+y1)/2,z),A.RZ(a)),A.S(L+t,t,d)),col,em,uv);}
 function drawEntrance(B,cx,fz){const DK=hex(0x14101a),GC=[1,0.8,0.36];

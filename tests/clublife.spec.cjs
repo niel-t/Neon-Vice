@@ -29,7 +29,7 @@ test('club life: patrons, security, a door bouncer, and a guest takes a dancer t
       }
       r.visit = { phases: Object.keys(saw).filter(k => ['down', 'go', 'dance', 'back'].includes(k)).sort(), inRoom: !!saw.inRoom, busy: !!saw.busyRoom, done: !c.nv, girlHome: d && !d.walking && !d.lapDance && Math.hypot(d.x - d.pole.x, d.z - d.pole.z) < 0.6, guestFree: n && !n.busy };
       // the lounge decor draws
-      const boxes = []; drawClubX({ box: m => boxes.push(m) }, G); r.decor = boxes.length;
+      const B = Batch.cpu(4096); drawClubX(B, G); r.decor = B.n; // vertices: round tables and palms are no longer made of boxes
     } finally { fadeTo = fade; }
     return r;
   });
@@ -41,5 +41,5 @@ test('club life: patrons, security, a door bouncer, and a guest takes a dancer t
   expect(o.security).toBeGreaterThanOrEqual(6);
   expect(o.doorman).toBe(true);
   expect(o.visit).toEqual({ phases: ['back', 'dance', 'down', 'go'], inRoom: true, busy: true, done: true, girlHome: true, guestFree: true });
-  expect(o.decor).toBeGreaterThan(150);
+  expect(o.decor).toBeGreaterThan(150 * 36);
 });

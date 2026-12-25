@@ -402,7 +402,7 @@ function casStatic(B,g){const O=1,bx=(x,y,z,sx,sy,sz,c,em,ry)=>B.box(TRS(x+O,y,z
  bx(22.5,0.012,21.3,3.9,0.01,2.1,GOLDD);
  B.round=r0;}
 /* a little bar stool / table stool: chrome post, red cushion */
-function casStool(B,x,z,h){B.box(TRS(x,h/2,z,0,0.05,h,0.05),[0.78,0.8,0.84]);B.box(TRS(x,0.02,z,0,0.32,0.04,0.32),[0.6,0.6,0.64]);B.box(TRS(x,h+0.04,z,0,0.36,0.08,0.36),[0.62,0.06,0.14]);}
+function casStool(B,x,z,h){roundAt(B,x,0,z,0.028,h,[0.78,0.8,0.84],false,8);roundAt(B,x,0,z,0.17,0.04,[0.6,0.6,0.64]);roundAt(B,x,h,z,0.185,0.07,[0.62,0.06,0.14]);roundAt(B,x,h+0.012,z,0.19,0.014,[0.78,0.8,0.84]);}
 function casChair(B,x,z,a,col){const c=Math.cos(a),s=Math.sin(a),P=(dx,y,dz,sx,sy,sz,cc)=>B.box(TRS(x+dx*c+dz*s,y,z-dx*s+dz*c,a,sx,sy,sz),cc);P(0,0.42,0,0.42,0.08,0.42,col);P(0,0.7,-0.2,0.42,0.5,0.06,col);P(0,0.2,0,0.06,0.4,0.06,[0.75,0.55,0.18]);}
 
 /* the La Perla logo (renderer.js laPerlaLogo, atlas cells CAS_LOGO_T.., CAS_LOGO_C across and 3 down) as a grid of quads, w wide and w/2 tall.

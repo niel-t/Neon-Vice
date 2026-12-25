@@ -117,7 +117,7 @@ function cruiseDeco(B,g,d){const cx=d.x+0.5,cz=d.z+0.5;
  else if(d.t==='cr_tun'){/* an underpass where a road leaves the map: the traffic drives in under the deck and out of sight instead of through the end wall */
   const P=d.P,o0=P.end?P.L-P.d:-4,o1=P.end?P.L+4:P.d,mid=(P.a+P.b)/2,w=P.b-P.a,far=P.end?P.L+2:-2,mouth=P.end?P.L-P.d:P.d;
   const bx=(o,c,so,sy,sc,y,col,em)=>B.box(P.ax==='x'?TRS(o,y,c,0,so,sy,sc):TRS(c,y,o,0,sc,sy,so),col,em);
-  bx((o0+o1)/2,mid,o1-o0,0.5,w+0.5,1.62,[0.23,0.23,0.27]);bx(far,P.a-0.12,4,1.4,0.24,0.7,[0.12,0.12,0.15]);bx(far,P.b+0.12,4,1.4,0.24,0.7,[0.12,0.12,0.15]);
+  bx((o0+o1)/2,mid,o1-o0,0.5,w+0.5,1.62,ART_PASTEL?[0.74,0.64,0.64]:[0.23,0.23,0.27]);bx(far,P.a-0.12,4,1.4,0.24,0.7,[0.12,0.12,0.15]);bx(far,P.b+0.12,4,1.4,0.24,0.7,[0.12,0.12,0.15]);
   bx(P.end?P.L+4:-4,mid,0.2,1.4,w+0.5,0.7,[0.02,0.02,0.03]);bx(far,mid,4,0.02,w,-0.012,[0.05,0.05,0.07]);
   bx(mouth+(P.end?-0.02:0.02),mid,0.08,0.12,w+0.5,1.44,[1,0.78,0.2],true);
   for(let k=0;k<w*2;k++)if(k%2===0)bx(mouth+(P.end?-0.03:0.03),P.a+0.25+k*0.5,0.1,0.22,0.5,1.62,[0.9,0.7,0.15]);}

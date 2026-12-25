@@ -22,7 +22,8 @@ test('models: look v2 armour, helmet and wardrobe fields add geometry only when 
   const r = await page.evaluate(() => {
     startLevel(0);state='pause';const A=Object.assign,V=l=>PS2C.lookVerts(l).total,male=Object.assign({},G.enemies[0].look,{fem:false,skirt:0,armor:null,helmet:null}),fem=Object.assign(NPCLOOK.lady(),{heels:false,armor:null,helmet:null});
     const out={unknown:[V(A({},male,{armor:'kevlar',helmet:'tophat'})),V(male)],maleWardrobe:[V(A({},male,{heels:1,pads:1,crop:1})),V(male)],
-      add:[V(A({},male,{armor:'vest'}))>V(male),V(A({},male,{armor:'plate'}))>V(A({},male,{armor:'vest'})),V(A({},male,{helmet:'riot'}))>V(male),V(A({},fem,{heels:1}))>V(fem)]};
+      /* armour takes the place of the jacket shell, so it is compared with a T-shirt; flat shoes have soles, so heels are a different shape rather than a bigger one */
+      add:[V(A({},male,{armor:'vest',tee:true}))>V(A({},male,{tee:true})),V(A({},male,{armor:'plate'}))>V(A({},male,{armor:'vest'})),V(A({},male,{helmet:'riot'}))>V(male),V(A({},fem,{heels:1}))!==V(fem)]};
     const kit={armor:'plate',helmet:'pasgt',heels:1,pads:1,crop:1};
     out.pair=[V(A({},male,kit)),V(A({},fem,kit))];
     const c=makeChar(1,1,A({},fem,kit),false);PS2C.beginFrame();out.built=PS2C.add(c,'game',1,0,null,'look');

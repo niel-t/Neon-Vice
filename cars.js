@@ -14,6 +14,13 @@ const carIn=(r,x)=>!!r&&x>r[0]&&x<r[1];
 /* o: {L,W,ride,top:[[x,y]..] side silhouette tail->nose, sill:[[x,y]..] window line, ws:[x0,x1] windscreen, rw:[x0,x1] rear glass,
        cab:[x0,x1] side glass, bp:[x..] pillars between side windows, tumble, taper, col, roof, rock, open (convertible), bed:[x0,x1] (pickup)}
    returns a frame object with the body's own measurements for the detail pass */
+/* Round off the shading of a lofted hull: vertices n0..B.n that share a spot get the average normal of the panels meeting
+   there, unless the panels meet at a real edge (more than ~45 degrees). The shape stays the same; the light flows over it. */
+function smoothBody(B,n0){if(!ENH())return;const f=B.f,V=VSTRIDE,n=B.n,at=new Map(),out=new Float32Array((n-n0)*3);
+ for(let i=n0;i<n;i++){const o=i*V,k=Math.round(f[o]*2000)+','+Math.round(f[o+1]*2000)+','+Math.round(f[o+2]*2000);let l=at.get(k);if(!l)at.set(k,l=[]);l.push(o);}
+ for(const l of at.values())for(const o of l){let x=0,y=0,z=0;for(const q of l)if(f[o+3]*f[q+3]+f[o+4]*f[q+4]+f[o+5]*f[q+5]>0.7){x+=f[q+3];y+=f[q+4];z+=f[q+5];}
+  const h=Math.hypot(x,y,z)||1,i=(o/V-n0)*3;out[i]=x/h;out[i+1]=y/h;out[i+2]=z/h;}
+ for(let i=n0;i<n;i++){const o=i*V,q=(i-n0)*3;f[o+3]=out[q];f[o+4]=out[q+1];f[o+5]=out[q+2];}}
 function carBody(B,b,o){const L=o.L,hw=o.W/2,ride=o.ride||0.15,PT=TUV[56],GL=TUV[57],C=o.col,R0=o.roof||C,ROCK=o.rock||C.map(v=>v*0.5);
  /* see-through build (carCache with a glass batch): the panes go to their own blended batch and the cabin is fitted out, so you can see who is driving */
  const GB=CARREC&&CARREC.B===B?CARREC.G:null,GT=o.tint||CAR_TINT;
@@ -25,7 +32,7 @@ function carBody(B,b,o){const L=o.L,hw=o.W/2,ride=o.ride||0.15,PT=TUV[56],GL=TUV
   const wb=hw*(1-tp*(1-k)),wsh=wb-0.03-0.035*(1-k),yb=ride+0.07*(1-carSm(e/0.28)),ybelt=Math.max(yb+0.12,deck-sh),yr=Math.min(ybelt-0.02,yb+0.09);
   const wt=wsh-0.035+(wsh*tb-(wsh-0.035))*carSm(gh/0.12);
   return{x,T,deck,gh,wb,wsh,yb,yr,ybelt,wt,pr:[[0,yb],[wb-0.018,yb],[wb-0.012,yr],[wb,ybelt],[wsh,deck],[wt,T],[0,T]]};};
- const S=X.map(sta);
+ const S=X.map(sta),n0=B.n;
  const tw=p=>apply(b,p[0],p[1],p[2]);
  const nrm=(p0,p1,p2)=>{const u=[p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2]],v=[p2[0]-p0[0],p2[1]-p0[1],p2[2]-p0[2]];const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const l=Math.hypot(n[0],n[1],n[2]);return l<1e-9?null:n.map(q=>q/l);};
  /* quad in car space; flips to face away from cen (car space) */
@@ -45,6 +52,7 @@ function carBody(B,b,o){const L=o.L,hw=o.W/2,ride=o.ride||0.15,PT=TUV[56],GL=TUV
     quad(p,c,uv,[xm,cy,0]);}}}
  /* end caps: the nose and the tail panel */
  for(const [k,dir] of [[0,-1],[S.length-1,1]]){const s=S[k],c0=[s.x,(s.yb+s.T)/2,0];for(let j=0;j<6;j++)for(const sd of [1,-1])quad([c0,c0,[s.x,s.pr[j][1],s.pr[j][0]*sd],[s.x,s.pr[j+1][1],s.pr[j+1][0]*sd]],j===0?CAR_DARK:C,j===0?null:PT,[s.x-dir,c0[1],0]);}
+ smoothBody(B,n0);
  const at=x=>sta(Math.max(-L/2,Math.min(L/2,x)));
  return{L,hw,ride,at,quad,tw,front:L/2,rear:-L/2,see:!!GB};}
 
@@ -236,7 +244,9 @@ const CAR_PAINTS=[null,[0.98,0.36,0.66],[0.16,0.78,0.8],[0.95,0.95,0.97],[0.06,0
 const CAR_RIMS={stock:null,chrome:[0.92,0.93,0.96],gold:[0.98,0.8,0.36],white:[0.95,0.95,0.92]};
 function rideOver(base,mx){const o={};if(mx.paint&&CAR_PAINTS[mx.paint])o.col=CAR_PAINTS[mx.paint];if(mx.rims&&CAR_RIMS[mx.rims]){o.rim=CAR_RIMS[mx.rims];o.rimFull=true;if(mx.rims==='white'){o.white=true;o.rim=[0.85,0.86,0.9];}}
  if(o.col&&base&&base.roof&&base.roof===base.col)o.roof=o.col;if(o.col&&base&&base.primer)o.primer=false;return o;}
-function drawGlow(B,x,z,s,a,L,W,col){const k=rideKit(B,x,z,s,a);k.P(0,0.012,0,0,L,0.006,W,col||[1,0.2,0.75],null,1);}
+/* underglow: a bright strip that only just shows past the sills, so it reads as light from under the car and not as a mat */
+function glowPlate(P,L,W,col){P(0,0.012,0,0,L-0.16,0.006,W-0.16,col,null,1);}
+function drawGlow(B,x,z,s,a,L,W,col){const k=rideKit(B,x,z,s,a);glowPlate(k.P,L,W,col||[1,0.2,0.75]);}
 
 function drawBeater(B,x,z,s,a,id,spin,mx){const base=BEATER[id]||BEATER.money;drawCarShape(B,x,z,s,a,null,Object.assign({},base,rideOver(base,mx||{})),spin);}
 /* the player's own car: whichever one is in the garage, with the dealership's paint/rims/underglow */
@@ -350,7 +360,7 @@ function batchCopyYaw(B,src,x,z,a){const n=src.n;if(!n)return;B.ensure(n);const 
 function drawDealer(B,g){const D=g.dealer,T=g.T||0,PINK=[1,0.3,0.75],CYAN=[0.2,0.9,1];if(g.mall)drawMall(MALL_SINK,g,B);
  for(const s of D.slots){
   /* turntable: a low dais with a neon rim, the car turning slowly on top */
-  for(let k=0;k<8;k++)B.box(TRS(s.x,0.05,s.z,k*Math.PI/8,2.7,0.1,1.12),[0.85,0.85,0.88]);
+  roundAt(B,s.x,0,s.z,1.35,0.1,[0.85,0.85,0.88],false,40);
   for(let k=0;k<16;k++){const an=k*Math.PI/8;B.box(TRS(s.x+Math.cos(an)*1.36,0.09,s.z+Math.sin(an)*1.36,-an+Math.PI/2,0.56,0.03,0.04),k%2?PINK:CYAN,true);}
   if(inView(s.x,0.6,s.z,2.6))lotCarSpin(B,s.k,s.x,s.z,s.a0+T*0.3);
   /* price stand in front */
