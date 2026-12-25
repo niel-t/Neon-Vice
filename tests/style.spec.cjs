@@ -22,3 +22,16 @@ test('style: sunset pastel is the default look, and LOOK switches to night and b
   await Promise.all([page.waitForNavigation(), page.evaluate(() => document.getElementById('bStyle').click())]);
   await expect.poll(() => page.evaluate(() => typeof ART_STYLE !== 'undefined' && ART_STYLE)).toBe('pastel');
 });
+
+// Photo materials (2026-12-25 pilot): the new renderer loads the CC0 photo texture strips and draws the level with them.
+test('style: the new renderer loads the photo materials and draws a level with them', async ({ openGame }) => {
+  test.setTimeout(240_000);
+  const page = await openGame({ nvgfx: undefined });
+  await expect.poll(() => page.evaluate(() => NX.ready || NX.failed), { timeout: 30_000 }).toBe(true);
+  await page.evaluate(() => startLevel(0));
+  await expect.poll(() => page.evaluate(() => NX.frames || 0), { timeout: 150_000 }).toBeGreaterThan(2);
+  await expect.poll(() => page.evaluate(() => !!NX.photo), { timeout: 30_000 }).toBe(true);
+  const f0 = await page.evaluate(() => NX.frames);
+  await expect.poll(() => page.evaluate(() => NX.frames), { timeout: 60_000 }).toBeGreaterThan(f0 + 2);
+  expect(await page.evaluate(() => ({ failed: NX.failed, live: NX.live, dark: NX.dark }))).toEqual({ failed: false, live: true, dark: 0 });
+});

@@ -17,7 +17,7 @@ const test = base.extend({
         res.writeHead(404).end();
         return;
       }
-      const type = { js: 'text/javascript; charset=utf-8', webmanifest: 'application/manifest+json', png: 'image/png', mp3: 'audio/mpeg' }[path.split('.').pop()] || 'text/html; charset=utf-8';
+      const type = { js: 'text/javascript; charset=utf-8', webmanifest: 'application/manifest+json', png: 'image/png', jpg: 'image/jpeg', mp3: 'audio/mpeg' }[path.split('.').pop()] || 'text/html; charset=utf-8';
       res.writeHead(200, { 'Content-Type': type }).end(assets.get(path));
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));

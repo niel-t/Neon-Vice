@@ -41,6 +41,22 @@ const STYLES={
 const GRADE0={sat:1.1,con:1.0,lift:[0,0,0],gain:[1,1,1],shadow:[0.94,0.96,1.08],high:[1.05,1.0,0.95],vig:0.75,grain:1,ca:0.004,bands:0,ink:0,vhs:0};
 /* style.js ART_STYLE is the game-wide switch (default pastel); window.NVSTYLE can still flip it live here for the sample looks */
 function styleName(){const n=window.NVSTYLE||(typeof ART_STYLE!=='undefined'?ART_STYLE:'classic');return STYLES[n]?n:'classic';}
+/* Photo materials (2026-12-25): real CC0 surface textures from Poly Haven (see tex/README.md) drawn over the game's own
+   painted tiles on the static level geometry, mapped in world space so they tile at real scale, each with a normal map
+   and roughness (tex/photo-nrm.jpg: R,G = normal, B = roughness). mode 1 replaces the tile with the photo, tinted to the
+   tile's own average colour (so every level keeps its palette); mode 2 keeps the painted pattern (checkers, tile motifs,
+   windows) and adds the photo's grain and relief. rep = world units per repeat. Layers are rows of the strip images. */
+const PHOTO=[
+ {name:'clean_asphalt',rep:1.5,mode:1,gain:2.4,tiles:[7,64,65]},
+ {name:'concrete_pavers',rep:1.4,mode:1,tiles:[37,180,181]},
+ {name:'coast_sand_01',rep:5,mode:1,tiles:[38,72,73]},
+ {name:'painted_brick',rep:1.8,mode:1,tiles:[5,84,6,85,12,86]},
+ {name:'marble_01',rep:1.1,mode:2,tiles:[1,66,67,91,92,93,94,74,75,82,41,63]},
+ {name:'terrazzo_tiles',rep:1.4,mode:2,tiles:[2,3,78,79,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127]},
+ {name:'wood_floor',rep:1.2,mode:1,tiles:[4,13,68,69,87,95,96,97,98,160,161,162,163]},
+ {name:'white_stucco',rep:1.4,mode:2,tiles:[0,33,172,174,182]},
+];
+const PHOTO_SZ=512;
 const PASTEL_LIN=typeof PASTEL_GLSL_LIN!=='undefined'?PASTEL_GLSL_LIN:'vec3 pastelL(vec3 c){return c;}';
 
 /* A single not-a-number pixel is smeared over the whole screen by the bloom blur and shows as a black frame, and real
@@ -63,7 +79,11 @@ mat4 boneNV(){return uB[int(aBi.x)]*aBw.x+uB[int(aBi.y)]*aBw.y+uB[int(aBi.z)]*aB
 /* the atlas cell the game draws see-through (glass, light cones): renderer.js GLASS, the same test its own shader uses */
 const GL_=typeof GLASS!=='undefined'?GLASS:[['0.25','0.3125'],['0.125','0.1875']];
 /* atlas alpha doubles as a material id in the game: <0.84 wet, <0.9 shiny, else matte */
-const ROUGH=`float roughnessFactor=roughness;{float ta=texture2D(map,vMapUv).a;if(ta<0.84)roughnessFactor=0.2;else if(ta<0.9)roughnessFactor=0.34;}roughnessFactor=clamp(roughnessFactor*uRough,0.04,1.0);`;
+const ROUGH=`float roughnessFactor=roughness;{float ta=texture2D(map,vMapUv).a;if(ta<0.84)roughnessFactor=0.2;else if(ta<0.9)roughnessFactor=0.34;}
+#ifdef NV_PHOTO
+if(phRough>=0.0)roughnessFactor=mix(0.3,1.0,phRough);
+#endif
+roughnessFactor=clamp(roughnessFactor*uRough,0.04,1.0);`;
 
 export function create(N,oldGL){
  const oldCanvas=oldGL.canvas;
@@ -98,9 +118,41 @@ export function create(N,oldGL){
 
  /* ---- materials ---- */
  const uGlow={value:LOOK.glow},uRough={value:1},uPastel={value:0};
- function batchMat(opts){const m=new THREE.MeshStandardMaterial(Object.assign({vertexColors:true,alphaTest:0.5,side:THREE.DoubleSide,roughness:0.82,metalness:0},opts));
+ /* ---- photo materials: two texture arrays + a 16x16 lookup by atlas cell (R layer+1, G mode, B repeat*32) and each cell's average colour ---- */
+ const uPh={on:{value:0},col:{value:null},nrm:{value:null},map:{value:null},avg:{value:null}};
+ {const m=new Uint8Array(16*16*4);for(let i=0;i<PHOTO.length;i++)for(const t of PHOTO[i].tiles){const [cx,cy]=typeof TCELL==='function'?TCELL(t):[t%16,t>>4];const k=(cy*16+cx)*4;m[k]=i+1;m[k+1]=PHOTO[i].mode;m[k+2]=Math.round(PHOTO[i].rep*32);m[k+3]=Math.round((PHOTO[i].gain||1)*100);}
+  const T=new THREE.DataTexture(m,16,16);T.magFilter=T.minFilter=THREE.NearestFilter;T.needsUpdate=true;uPh.map.value=T;
+  const A=new THREE.DataTexture(new Uint8Array(16*16*4).fill(255),16,16);A.magFilter=A.minFilter=THREE.NearestFilter;A.colorSpace=THREE.SRGBColorSpace;A.needsUpdate=true;uPh.avg.value=A;}
+ let phSrc=null;
+ /* the average colour of every atlas cell (its centre, away from the gutters), from the atlas the game uploaded */
+ function photoAvg(src){if(src===phSrc||!src)return;phSrc=src;let d=src.data,W=src.width;if(!d){try{const c=document.createElement('canvas');c.width=src.width;c.height=src.height;const x=c.getContext('2d');x.drawImage(src,0,0);d=x.getImageData(0,0,c.width,c.height).data;W=c.width;}catch(e){return;}}
+  const cs=W/16,o=uPh.avg.value.image.data;for(let cy=0;cy<16;cy++)for(let cx=0;cx<16;cx++){let r=0,g=0,b=0,n=0;for(let j=cs*0.2;j<cs*0.8;j+=2)for(let i=cs*0.2;i<cs*0.8;i+=2){const k=(((cy*cs+j)|0)*W+((cx*cs+i)|0))*4;r+=d[k];g+=d[k+1];b+=d[k+2];n++;}
+   const q=(cy*16+cx)*4;o[q]=r/n;o[q+1]=g/n;o[q+2]=b/n;o[q+3]=255;}uPh.avg.value.needsUpdate=true;}
+ /* the strips load in the background; until they are in, the level draws with its painted tiles as before */
+ {const load=(url,srgb)=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);
+    const L=Math.round(im.height/im.width),d=new Uint8Array(x.getImageData(0,0,im.width,im.height).data.buffer);const t=new THREE.DataArrayTexture(d,im.width,im.width,L);
+    t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;res(t);}catch(e){rej(e);}};im.onerror=rej;im.src=url;});
+  if(!window.NOPHOTO)Promise.all([load('tex/photo-col.jpg',true),load('tex/photo-nrm.jpg',false)]).then(([c,n])=>{uPh.col.value=c;uPh.nrm.value=n;uPh.on.value=1;N.photo=true;}).catch(e=>console.warn('NVNEXT: photo textures not loaded',e));}
+ const PH_FRAG=`uniform float uPhOn;uniform highp sampler2DArray uPhCol;uniform highp sampler2DArray uPhNrm;uniform sampler2D uPhMap;uniform sampler2D uPhAvg;varying vec3 vPW;varying vec3 vPN;`;
+ const PH_MAIN=`float phOn=0.0;float phRough=-1.0;vec3 phN=vec3(0.0,1.0,0.0);
+  if(uPhOn>0.5&&vEm<0.5){vec2 cell=floor(vMapUv*16.0);vec4 mp=texture2D(uPhMap,(cell+0.5)/16.0);
+   if(mp.r>0.0){float layer=floor(mp.r*255.0+0.5)-1.0,mode=floor(mp.g*255.0+0.5),rep=mp.b*255.0/32.0;
+    vec3 Nw=normalize(vPN),an=abs(Nw),T,Bv;vec2 puv;
+    if(an.y>=an.x&&an.y>=an.z){puv=vec2(vPW.x,-vPW.z);T=vec3(1.0,0.0,0.0);Bv=vec3(0.0,0.0,-1.0);Nw=vec3(0.0,sign(Nw.y),0.0);}
+    else if(an.x>an.z){float sx=sign(Nw.x);puv=vec2(-vPW.z*sx,vPW.y);T=vec3(0.0,0.0,-sx);Bv=vec3(0.0,1.0,0.0);Nw=vec3(sx,0.0,0.0);}
+    else{float sz=sign(Nw.z);puv=vec2(vPW.x*sz,vPW.y);T=vec3(sz,0.0,0.0);Bv=vec3(0.0,1.0,0.0);Nw=vec3(0.0,0.0,sz);}
+    vec3 uvl=vec3(puv/rep,layer);vec3 pc=texture(uPhCol,uvl).rgb/0.2158;vec3 pn=texture(uPhNrm,uvl).rgb;
+    if(mode<1.5){diffuseColor.rgb=texture2D(uPhAvg,(cell+0.5)/16.0).rgb*vColor.rgb*pc*(mp.a*2.55);}
+    else{float g=dot(pc,vec3(0.299,0.587,0.114));diffuseColor.rgb*=mix(1.0,g,0.55);}
+    vec2 nxy=(pn.xy*2.0-1.0)*(mode<1.5?1.0:0.6);vec3 nt=vec3(nxy,sqrt(max(1.0-dot(nxy,nxy),0.0)));
+    phN=normalize(T*nt.x+Bv*nt.y+Nw*nt.z);phRough=pn.b;phOn=1.0;}}`;
+ function batchMat(opts){const photo=!!opts.photo;delete opts.photo;const m=new THREE.MeshStandardMaterial(Object.assign({vertexColors:true,alphaTest:0.5,side:THREE.DoubleSide,roughness:0.82,metalness:0},opts));
   const glass=!!opts.transparent;
   m.onBeforeCompile=s=>{s.uniforms.uGlow=uGlow;s.uniforms.uRough=uRough;s.uniforms.uPastel=uPastel;
+   if(photo){Object.assign(s.uniforms,{uPhOn:uPh.on,uPhCol:uPh.col,uPhNrm:uPh.nrm,uPhMap:uPh.map,uPhAvg:uPh.avg});
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vPW;varying vec3 vPN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPW=transformed;vPN=normal;');
+    s.fragmentShader='#define NV_PHOTO 1\n'+s.fragmentShader.replace('#include <common>','#include <common>\n'+PH_FRAG).replace('#include <color_fragment>','#include <color_fragment>\n'+PH_MAIN)
+     .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(phOn>0.5)normal=normalize((viewMatrix*vec4(phN,0.0)).xyz);');}
    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying float vEm;')
     .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvEm=dot(objectNormal,objectNormal)<0.01?1.0:0.0;if(vEm>0.5)objectNormal=vec3(0.0,1.0,0.0);')
     .replace('#include <color_vertex>','#include <color_vertex>\nvColor.rgb=pow(max(vColor.rgb,vec3(0.0)),vec3(2.2));');
@@ -110,7 +162,7 @@ export function create(N,oldGL){
     .replace('#include <alphatest_fragment>','#include <alphatest_fragment>\n'+(glass?`diffuseColor.a=(vMapUv.x>${GL_[0][0]}&&vMapUv.x<${GL_[0][1]}&&vMapUv.y>${GL_[1][0]}&&vMapUv.y<${GL_[1][1]})?0.3:1.0;`:''))
     .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nif(vEm>0.5){totalEmissiveRadiance=diffuseColor.rgb*uGlow;diffuseColor.rgb=vec3(0.0);roughnessFactor=1.0;}')
     .replace('#include <dithering_fragment>',OUTGUARD);};
-  m.customProgramCacheKey=()=>'nvbatch'+(glass?'g':'');return m;}
+  m.customProgramCacheKey=()=>'nvbatch'+(glass?'g':'')+(photo?'p':'');return m;}
  function instPatch(s,lit){s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+GEOM+(lit?'\nvarying vec4 vIC;':''));
   if(lit)s.vertexShader=s.vertexShader.replace('#include <beginnormal_vertex>','geomNV();vec3 objectNormal=gN;vIC=vec4(pow(max(iC.rgb,vec3(0.0)),vec3(2.2)),iC.w);')
    .replace('#include <begin_vertex>','vec3 transformed=gW;').replace('#include <uv_vertex>','#include <uv_vertex>\nvMapUv=mix(iU.xy,iU.zw,uv);');
@@ -176,14 +228,14 @@ export function create(N,oldGL){
     s.mesh.geometry=g;if(s.mats.m.map!==tx){const had=!!s.mats.m.map;s.mats.m.map=tx;if(!had)s.mats.m.needsUpdate=true;}s.mats.uB.value=q.B;s.mesh.visible=true;k++;}}
   for(;k<charPool.length;k++)charPool[k].mesh.visible=false;}
 
- const mStatic=batchMesh(batchMat({}),{cast:true});
+ const mStatic=batchMesh(batchMat({photo:true}),{cast:true});
  const mDecal=batchMesh(batchMat({depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),{order:1});
  const mPool=batchMesh(batchMat({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),{order:2});
  const mDyn=batchMesh(batchMat({}),{cast:true,order:3});
  /* car glass (cars.js carGlassFlush): tinted panes drawn over the cabins */
  const mGlass=batchMesh(batchMat({transparent:true,depthWrite:false}),{order:4,receive:false});
  /* a hub's fixed geometry (index.html hubFixStart): built and uploaded once, drawn like the dynamic batch */
- const mFix=batchMesh(batchMat({}),{cast:true,order:3});
+ const mFix=batchMesh(batchMat({photo:true}),{cast:true,order:3});
  const mOver=batchMesh(batchMat({depthTest:false,depthWrite:false,transparent:true}),{order:10,receive:false});
  const mHi=instMesh(3),mLo=instMesh(1);
 
@@ -295,7 +347,7 @@ export function create(N,oldGL){
   {const s=30/sun.shadow.mapSize.x*4,tx=Math.round(o.tgt[0]/s)*s,tz=Math.round(o.tgt[2]/s)*s;sun.target.position.set(tx,0,tz);sun.position.set(tx-ld[0]*30,-ld[1]*30,tz-ld[2]*30);}
   const ls=o.lights||[];for(let i=0;i<points.length;i++){const p=points[i],l=ls[i];if(!l){p.intensity=0;continue;}p.position.set(l.x,l.y,l.z);p.color.setRGB(Math.min(l.c[0],1),Math.min(l.c[1],1),Math.min(l.c[2],1),THREE.SRGBColorSpace);
    p.intensity=ST.pointLight*Math.max(1,l.c[0],l.c[1],l.c[2]);p.distance=l.r*1.35;}
-  const atlas=texOf(o.atlasTex,true);if(!atlas)return;for(const m of [mStatic,mDecal,mPool,mDyn,mGlass,mFix,mOver,mHi,mLo])if(m.material.map!==atlas){m.material.map=atlas;m.material.needsUpdate=true;}
+  const atlas=texOf(o.atlasTex,true);if(!atlas)return;{const r=N.tex.get(o.atlasTex);if(r)photoAvg(r.src);}for(const m of [mStatic,mDecal,mPool,mDyn,mGlass,mFix,mOver,mHi,mLo])if(m.material.map!==atlas){m.material.map=atlas;m.material.needsUpdate=true;}
   syncBatch(mStatic,G.staticB,true);syncBatch(mDecal,G.decalB,true);syncBatch(mPool,o.poolB,false);syncBatch(mDyn,o.dynB,false);syncBatch(mGlass,o.glassB,false);syncBatch(mFix,G.def&&(G.def.hub||G.invHome)&&G.fixB&&G.fixB.buf?G.fixB:null,true);syncBatch(mOver,o.ovB,false);
   syncInst(mHi,o.IBhi);syncInst(mLo,o.IBlo);syncChars();
   N._ground.position.y=G.up2?-3.5:G.lowGround?-3.55:-0.03;N._ground.position.x=Math.round(o.tgt[0]/2)*2;N._ground.position.z=Math.round(o.tgt[2]/2)*2;
